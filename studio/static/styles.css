@@ -77,3 +77,84 @@ dialog{overscroll-behavior:contain}
 @keyframes cs-in{from{opacity:0;transform:translateY(-4px) scale(.985)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.cs-pop{animation:none}.cs-trigger .cs-chevron{transition:none}}
 @media(max-width:540px){.select-wrap .cs-trigger{max-width:150px;min-height:40px;font-size:var(--fs-13)}.cs-opt{padding:10px;font-size:var(--fs-15)}.model-config .cs-trigger{font-size:var(--fs-16)}}
+
+/* --- premium surface -------------------------------------------------------
+   A refinement layer over the tokens above, not a replacement world: same warm
+   editorial identity (Georgia display, terracotta accent), tightened. Four
+   neutral steps instead of two, warm layered shadows instead of flat hairlines,
+   a real weight ladder (Segoe UI has no 550, so every 550 above was being
+   synthesised by the browser), one shared easing for every transition, and the
+   primary action carrying the weight the accent should not. Components read
+   these tokens, so the whole surface can be retuned from this block.
+   ------------------------------------------------------------------------- */
+:root{
+  --ink:#1b1d21;--ink-2:#3b3f45;--muted:#5b6169;
+  --bg:#f6f5f2;--surface:#fff;--surface-2:#fbfaf8;--surface-3:#f2f0ec;
+  --line:#e6e4df;--line-strong:#d5d2cb;
+  --accent:#dd5a34;--accent-dark:#b8451f;--accent-soft:#fbeee8;
+  --green:#35705f;--green-soft:#eaf2ee;
+  --radius-sm:6px;--radius:10px;--radius-lg:14px;--radius-xl:18px;
+  --shadow-1:0 1px 2px rgba(30,26,22,.05);
+  --shadow-2:0 1px 2px rgba(30,26,22,.04),0 10px 24px -14px rgba(30,26,22,.30);
+  --shadow-3:0 2px 6px rgba(30,26,22,.06),0 22px 48px -22px rgba(30,26,22,.36);
+  --ease:cubic-bezier(.22,.7,.24,1)
+}
+/* Type: real weights, tighter display tracking, balanced ragging, tabular data. */
+h1{font-weight:600;letter-spacing:-.034em;text-wrap:balance}
+h2{font-weight:600;letter-spacing:-.028em;text-wrap:balance}
+p{text-wrap:pretty}
+.brand{font-weight:700;letter-spacing:-.045em}
+.stat-value,.report-figures strong,.mini-table td,.report-table td,.preprocess-diff-row strong{font-variant-numeric:tabular-nums}
+::placeholder{color:#6b7076;opacity:1}
+/* Craft floor: no kicker above a heading. The heading carries its own weight. */
+.page-heading .eyebrow{display:none}
+.page-heading h1{margin-top:0}
+/* Chrome: a sticky header that shows the page moving beneath it. */
+.topbar{position:sticky;top:0;z-index:25;height:66px;background:rgba(251,250,248,.8);backdrop-filter:saturate(1.5) blur(16px);-webkit-backdrop-filter:saturate(1.5) blur(16px);border-bottom:1px solid var(--line)}
+/* Navigation: the active item is a raised card, not a tinted rectangle. */
+.sidebar{background:linear-gradient(180deg,#fdfcfa,#f8f6f1);border-right:1px solid var(--line)}
+.nav-caption{letter-spacing:.85px;color:#73787e}
+.nav-list a{border-radius:8px;color:#5f646b;transition:background .18s var(--ease),color .18s var(--ease),box-shadow .18s var(--ease)}
+.nav-list a:hover{background:#f0eee9;color:var(--ink)}
+.nav-list a.active{background:#fff;color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px var(--line),var(--shadow-1)}
+.nav-list a.active [data-icon]{color:var(--accent-dark)}
+.workspace-switch{background:#fff;border-color:var(--line);box-shadow:var(--shadow-1);transition:border-color .18s var(--ease),box-shadow .18s var(--ease)}
+.workspace-switch:hover{border-color:var(--line-strong);box-shadow:var(--shadow-2)}
+/* Focus: crisp, two-pixel, close to the control. */
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* Buttons: paper lift for secondary, a near-black primary that outranks the accent. */
+.button{border-radius:var(--radius-sm);background:linear-gradient(180deg,#fff,#fbfaf8);box-shadow:var(--shadow-1);transition:background .18s var(--ease),border-color .18s var(--ease),box-shadow .18s var(--ease),transform .18s var(--ease)}
+.button:hover{border-color:var(--line-strong);background:#fff;box-shadow:var(--shadow-2);transform:translateY(-1px)}
+.button:active:not(:disabled){transform:translateY(0);box-shadow:var(--shadow-1)}
+.button.primary{background:linear-gradient(180deg,#2b2e33,#191b1f);border-color:#191b1f;box-shadow:0 1px 2px rgba(20,18,16,.32),0 10px 22px -13px rgba(20,18,16,.7),inset 0 1px 0 rgba(255,255,255,.14)}
+.button.primary:hover{background:linear-gradient(180deg,#35383e,#202227);border-color:#202227;box-shadow:0 2px 4px rgba(20,18,16,.30),0 16px 32px -15px rgba(20,18,16,.75),inset 0 1px 0 rgba(255,255,255,.16)}
+.button.primary .ext{color:#e9b9a8;border-left-color:rgba(255,255,255,.25)}
+/* Surfaces: one hairline plus one soft shadow, never a bare border. */
+.card{border-radius:var(--radius-lg);box-shadow:var(--shadow-1)}
+.stat-card{border-radius:12px;box-shadow:var(--shadow-1);transition:box-shadow .18s var(--ease),transform .18s var(--ease)}
+.stat-card:hover{box-shadow:var(--shadow-2);transform:translateY(-1px)}
+.dataset-toolbar,.pipeline-rail{border-radius:var(--radius);box-shadow:var(--shadow-1)}
+.hero-card{border-radius:var(--radius-xl);box-shadow:var(--shadow-3),inset 0 1px 0 rgba(255,255,255,.07)}
+.daily-card{border-radius:var(--radius-lg);box-shadow:var(--shadow-1)}
+.dialog-heading .eyebrow{color:#73787e}
+/* Inputs: a hairline that sits in the paper rather than on it. */
+select,.field-search,.command-input,.workspace-switch{box-shadow:inset 0 1px 0 rgba(30,26,22,.03)}
+.field-search:focus-within,.command-input:focus-within{box-shadow:0 0 0 3px var(--accent-soft),inset 0 1px 0 rgba(30,26,22,.02)}
+.cs-trigger{border-radius:var(--radius-sm)}
+.cs-pop{border-radius:12px;box-shadow:var(--shadow-3)}
+.cs-opt{border-radius:7px}
+/* Dialogs: deeper paper, softer scrim. */
+dialog{border-radius:var(--radius-xl);border:1px solid var(--line);box-shadow:var(--shadow-3)}
+dialog::backdrop{background:rgba(26,24,21,.45);backdrop-filter:blur(6px) saturate(.92);-webkit-backdrop-filter:blur(6px) saturate(.92)}
+/* Tables: quieter rules, heavier header. */
+.mini-table th,.report-table th{color:#6b6f75;font-weight:600}
+.mini-table tbody tr:hover{background:#fbfaf8}
+/* Browser surfaces belong to the palette too. */
+::-webkit-scrollbar-thumb{background:#d3cfc8;border:3px solid transparent;border-radius:8px;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:#bab5ac;border:3px solid transparent;background-clip:content-box}
+*{scrollbar-color:#d3cfc8 transparent}
+::selection{background:#f6dccf;color:#1b1d21}
+.toast{box-shadow:var(--shadow-3);border-radius:var(--radius)}
+/* One authored entrance, shared by the route change. */
+.page-enter{animation:page-in .42s var(--ease) both}
+@keyframes page-in{from{opacity:0;transform:translateY(8px) scale(.996);filter:blur(3px)}to{opacity:1;transform:none;filter:blur(0)}}
