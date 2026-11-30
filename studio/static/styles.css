@@ -58,21 +58,22 @@ dialog{overscroll-behavior:contain}
 .cs-trigger{display:inline-flex;align-items:center;justify-content:space-between;gap:12px;min-height:35px;min-width:118px;max-width:190px;padding:7px 11px 7px 10px;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:#555b62;font:inherit;font-size:var(--fs-14);text-align:left;cursor:pointer}
 .cs-trigger:hover{border-color:#bac0c7}
 .cs-trigger:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-color:var(--accent)}
-.cs-trigger[aria-expanded=true]{border-color:var(--accent)}
+.cs-trigger[aria-expanded=true]{border-color:var(--accent);background:#fff}
 .cs-trigger:disabled{cursor:not-allowed;opacity:.6}
 .cs-trigger .cs-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cs-trigger .cs-chevron{width:11px;height:7px;flex-shrink:0;color:#6a6f76;transition:transform .18s}
 .cs-trigger[aria-expanded=true] .cs-chevron{transform:rotate(180deg)}
 .model-config .cs-trigger{width:100%;max-width:none;min-height:40px;padding:10px}
-.cs-pop{position:fixed;z-index:220;background:var(--surface);border:1px solid var(--line);border-radius:9px;box-shadow:0 16px 38px #1b1f241f,0 2px 8px #1b1f2412;padding:5px;max-height:min(302px,62vh);overflow:auto;overscroll-behavior:contain;animation:cs-in .13s ease-out}
+.cs-pop{position:fixed;z-index:220;background:var(--surface);border:1px solid var(--line);border-radius:9px;box-shadow:0 16px 38px #1b1f241f,0 2px 8px #1b1f2412;padding:5px;max-height:min(302px,62vh);max-width:calc(100vw - 16px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;animation:cs-in .13s ease-out}
 .cs-pop[hidden]{display:none}
 .cs-opt{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;font-size:var(--fs-14);color:var(--ink);cursor:pointer;line-height:1.4;white-space:nowrap}
 .cs-opt-label{overflow:hidden;text-overflow:ellipsis}
+.cs-opt:hover{background:#f6f7f8}
 .cs-opt.is-active{background:var(--accent-soft);color:var(--accent-dark)}
 .cs-opt[aria-selected=true]{font-weight:600}
 .cs-opt .cs-check{margin-left:auto;width:13px;height:13px;color:var(--accent);opacity:0;flex-shrink:0}
 .cs-opt[aria-selected=true] .cs-check{opacity:1}
 .cs-opt[aria-disabled=true]{opacity:.45;cursor:not-allowed}
-@keyframes cs-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+@keyframes cs-in{from{opacity:0;transform:translateY(-4px) scale(.985)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.cs-pop{animation:none}.cs-trigger .cs-chevron{transition:none}}
 @media(max-width:540px){.select-wrap .cs-trigger{max-width:150px;min-height:40px;font-size:var(--fs-13)}.cs-opt{padding:10px;font-size:var(--fs-15)}.model-config .cs-trigger{font-size:var(--fs-16)}}

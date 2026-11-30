@@ -48,6 +48,11 @@
       row.appendChild(label);
       row.insertAdjacentHTML('beforeend', CHECK);
       row.addEventListener('click', function () { pick(cs, i); });
+      row.addEventListener('mouseenter', function () {
+        if (open !== cs || cs.idx === i) return;
+        cs.idx = i;
+        highlight(cs, false);
+      });
       frag.appendChild(row);
     });
     cs.pop.appendChild(frag);
@@ -81,9 +86,7 @@
   function openMenu(cs) {
     if (cs.btn.disabled || !cs.sel.options.length) return;
     closeMenu(false);
-    document.querySelectorAll('.cs-pop').forEach(function (p) {
-      if (p._sel && !p._sel.isConnected) p.remove();
-    });
+    if (!cs.pop.isConnected) document.body.appendChild(cs.pop);
     syncLabel(cs);
     build(cs);
     cs.pop.hidden = false;
@@ -93,7 +96,7 @@
     highlight(cs, true);
     open = cs;
     document.addEventListener('mousedown', onDocDown, true);
-    window.addEventListener('resize', closeAll);
+    window.addEventListener('resize', onResize);
     window.addEventListener('scroll', onScroll, true);
   }
 
@@ -106,12 +109,12 @@
     cs.btn.removeAttribute('aria-activedescendant');
     cs.rows = [];
     document.removeEventListener('mousedown', onDocDown, true);
-    window.removeEventListener('resize', closeAll);
+    window.removeEventListener('resize', onResize);
     window.removeEventListener('scroll', onScroll, true);
     if (refocus) cs.btn.focus({ preventScroll: true });
   }
 
-  function closeAll() { closeMenu(false); }
+  function onResize() { if (open) place(open); }
 
   function onDocDown(e) {
     if (!open) return;
@@ -128,9 +131,10 @@
   function pick(cs, i) {
     var opt = cs.sel.options[i];
     if (!opt || opt.disabled) return;
+    var changed = cs.sel.selectedIndex !== i;
     cs.sel.selectedIndex = i;
     (cs.rows || []).forEach(function (row, j) { row.setAttribute('aria-selected', String(j === i)); });
-    cs.sel.dispatchEvent(new Event('change', { bubbles: true }));
+    if (changed) cs.sel.dispatchEvent(new Event('change', { bubbles: true }));
     syncLabel(cs);
     closeMenu(true);
   }
@@ -142,30 +146,66 @@
     var n = cs.rows.length;
     for (var k = 1; k <= n; k++) {
       var i = (cs.idx + k) % n;
-      if (textOf(cs.sel.options[i]).toLowerCase().indexOf(typeBuf) === 0) { cs.idx = i; highlight(cs, true); return; }
+      var opt = cs.sel.options[i];
+      if (opt && !opt.disabled && textOf(opt).toLowerCase().indexOf(typeBuf) === 0) {
+        cs.idx = i;
+        highlight(cs, true);
+        return;
+      }
     }
+  }
+
+  function step(cs, delta) {
+    var n = cs.rows.length;
+    var i = cs.idx;
+    for (var k = 0; k < n; k++) {
+      i = (i + delta + n) % n;
+      var opt = cs.sel.options[i];
+      if (opt && !opt.disabled) { cs.idx = i; break; }
+    }
+    highlight(cs, true);
+  }
+
+  function edge(cs, dir) {
+    var n = cs.rows.length;
+    for (var k = 0; k < n; k++) {
+      var i = dir > 0 ? k : n - 1 - k;
+      var opt = cs.sel.options[i];
+      if (opt && !opt.disabled) { cs.idx = i; break; }
+    }
+    highlight(cs, true);
   }
 
   function onKey(e) {
     var cs = this._cs;
     if (!cs) return;
     if (open !== cs) {
-      if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'F4') {
         e.preventDefault();
         openMenu(cs);
+      } else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        // A native select jumps to a matching option without opening.
+        var hit = -1;
+        var probe = e.key.toLowerCase();
+        e.preventDefault();
+        Array.prototype.some.call(cs.sel.options, function (opt, i) {
+          if (!opt.disabled && textOf(opt).toLowerCase().indexOf(probe) === 0) { hit = i; return true; }
+          return false;
+        });
+        if (hit >= 0) pick(cs, hit);
       }
       return;
     }
     switch (e.key) {
-      case 'ArrowDown': e.preventDefault(); cs.idx = Math.min(cs.idx + 1, cs.rows.length - 1); highlight(cs, true); break;
-      case 'ArrowUp': e.preventDefault(); cs.idx = Math.max(cs.idx - 1, 0); highlight(cs, true); break;
-      case 'Home': e.preventDefault(); cs.idx = 0; highlight(cs, true); break;
-      case 'End': e.preventDefault(); cs.idx = cs.rows.length - 1; highlight(cs, true); break;
+      case 'ArrowDown': e.preventDefault(); step(cs, 1); break;
+      case 'ArrowUp': e.preventDefault(); step(cs, -1); break;
+      case 'Home': e.preventDefault(); edge(cs, 1); break;
+      case 'End': e.preventDefault(); edge(cs, -1); break;
       case 'Enter': case ' ': e.preventDefault(); pick(cs, cs.idx); break;
       case 'Escape': e.preventDefault(); closeMenu(true); break;
       case 'Tab': closeMenu(false); break;
       default:
-        if (e.key.length === 1) { e.preventDefault(); typeahead(cs, e.key); }
+        if (e.key.length === 1 && !e.metaKey && !e.ctrlKey) { e.preventDefault(); typeahead(cs, e.key); }
     }
   }
 
@@ -217,6 +257,11 @@
     });
     btn.addEventListener('keydown', onKey);
     sel.addEventListener('change', function () { syncLabel(cs); });
+    btn.addEventListener('pointerenter', function () { if (open !== cs) syncLabel(cs); });
+    if (caption && caption.tagName === 'SPAN') {
+      caption.style.cursor = 'pointer';
+      caption.addEventListener('click', function (e) { e.preventDefault(); openMenu(cs); });
+    }
 
     new MutationObserver(function () {
       syncLabel(cs);
@@ -238,6 +283,10 @@
           m.addedNodes.forEach(scan);
           if (open && !open.sel.isConnected) closeMenu(false);
         }
+      });
+      // A page render replaces its selects; drop the popups they owned.
+      document.querySelectorAll('.cs-pop').forEach(function (p) {
+        if (p._sel && !p._sel.isConnected) p.remove();
       });
     }).observe(document.body, { childList: true, subtree: true });
   }
