@@ -93,6 +93,8 @@ const titleCase = (value) => String(value || '').replace(/[_-]+/g, ' ').replace(
 /** Chart marks may use the documented ramps (accent / sage / lavender) to separate series. */
 const SERIES = ['#e05a35', '#3e7566', '#8c85b2', '#b33b1b', '#6cb19e', '#7d75a8', '#efa895', '#a1a7b0'];
 
+let lastRenderedPage = null;
+
 const PAGE_META = {
   overview: {
     crumb: 'Overview',
@@ -715,13 +717,25 @@ function preprocessDiff(before, after) {
       '<strong>' + int(b) + '</strong><span class="preprocess-arrow" aria-hidden="true">→</span><strong>' + int(a) + '</strong>' +
       '<span class="preprocess-delta' + tone + '">' + glyph + '</span></div>';
   };
+  const figures = [
+    ['Rows', 'table', before.rows, after.rows],
+    ['Missing cells', 'alert', before.missing, after.missing],
+    ['Duplicate rows', 'layers', before.duplicates, after.duplicates],
+    ['Outlier rows', 'trend-up', before.outlierRows, after.outlierRows],
+    ['Cells', 'columns', before.cells, after.cells]
+  ];
+  const untouched = figures.every((f) => Number(f[3]) === Number(f[2]));
+  if (untouched) {
+    return '<div class="card preprocess-diff"><div class="card-top"><div><h3>Before → after</h3>' +
+      '<p class="card-subtitle">The raw file is never modified; this is what the copy looks like.</p></div></div>' +
+      '<div class="preprocess-noop">' + icon('info') + '<span><strong>No changes.</strong> These options leave the copy identical to ' +
+      'the file you loaded — it has no missing cells, duplicate rows or flagged outliers for the strategies selected. ' +
+      'Try a different missing-value or outlier strategy, or load a file with gaps.</span></div>' +
+      '<p class="preprocess-noop-facts">' + figures.map((f) => esc(f[0]) + ' ' + int(f[2])).join(' · ') + '</p></div>';
+  }
   return '<div class="card preprocess-diff"><div class="card-top"><div><h3>Before → after</h3>' +
     '<p class="card-subtitle">The raw file is never modified; this is what the copy looks like.</p></div></div>' +
-    row('Rows', 'table', before.rows, after.rows) +
-    row('Missing cells', 'alert', before.missing, after.missing) +
-    row('Duplicate rows', 'layers', before.duplicates, after.duplicates) +
-    row('Outlier rows', 'trend-up', before.outlierRows, after.outlierRows) +
-    row('Cells', 'columns', before.cells, after.cells) + '</div>';
+    figures.map((f) => row(f[0], f[1], f[2], f[3])).join('') + '</div>';
 }
 
 function preprocessPage(p) {
@@ -790,7 +804,7 @@ function preprocessPage(p) {
         (r.columnNames || []).map((n) => '<th>' + esc(n) + '</th>').join('') + '</tr></thead><tbody>' +
         previewRows.map((row) => '<tr>' + (r.columnNames || []).map((n) => {
           const value = row[n];
-          return '<td>' + (value == null ? '<span style="color:#a1a7b0">null</span>' : esc(value)) + '</td>';
+          return '<td>' + (value == null ? '<span class="null-cell">null</span>' : esc(value)) + '</td>';
         }).join('') + '</tr>').join('') + '</tbody></table></div>' +
         '<div class="pagination"><span>' + esc(headline) + '</span>' +
         '<div><button class="button primary" id="download-preprocess">' + icon('download') + 'Download cleaned CSV</button></div></div></div>'
@@ -907,6 +921,18 @@ function render() {
   content.setAttribute('aria-busy', 'false');
   hydrateIcons(content);
   bindPageEvents();
+
+  if (lastRenderedPage !== state.page) {
+    document.title = 'DataPilot — ' + meta.crumb;
+    lastRenderedPage = state.page;
+    // Hash routing does not move focus on its own, so keyboard and
+    // screen-reader users would stay parked on the nav link they used.
+    const heading = content.querySelector('h1, h2');
+    if (heading) {
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+    }
+  }
 }
 
 function bindPageEvents() {
@@ -1314,6 +1340,16 @@ function init() {
   $('#menu-button').addEventListener('click', (event) => {
     const open = $('#sidebar').classList.toggle('open');
     event.currentTarget.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+
+  // Escape closes the drawer and hands focus back to its toggle. Dialogs keep
+  // their own Escape behaviour, so leave those alone.
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !$('#sidebar').classList.contains('open')) return;
+    if (document.querySelector('dialog[open]')) return;
+    $('#sidebar').classList.remove('open');
+    $('#menu-button').setAttribute('aria-expanded', 'false');
+    $('#menu-button').focus();
   });
 
   $('#upload-button').addEventListener('click', () => openDialog('import-dialog'));
