@@ -27,3 +27,28 @@
 /* Reports leaves as a document: the paper is the only thing that prints. */
 body.page-reports .page-heading,body.page-reports .dataset-toolbar,body.page-reports .view-intro,body.page-reports .export-card,body.page-reports .method-note{display:none!important}body.page-reports .report-grid{display:block;margin:0}body.page-reports .report-preview{background:none;padding:0;border-radius:0}body.page-reports .report-paper{box-shadow:none;padding:0;border-radius:0}body.page-reports .report-section,body.page-reports .report-figures,body.page-reports .report-table,body.page-reports .report-model,body.page-reports .report-list li{break-inside:avoid}body.page-reports .report-provenance>div,body.page-reports .report-model>div,body.page-reports .report-table tr{break-inside:avoid}}
 @media(max-width:760px){.report-grid{grid-template-columns:minmax(0,1fr)}.report-preview,.report-paper{min-width:0;max-width:100%}.report-head{flex-wrap:wrap;gap:12px}.report-stamp{text-align:left}.report-table{display:block;overflow-x:auto;max-width:100%}.report-provenance>div{grid-template-columns:86px minmax(0,1fr)}.report-actions{position:static}}
+
+/* --- interface details: scrollbars, selects, focus, selection --- */
+html{scrollbar-gutter:stable}
+*{scrollbar-width:thin;scrollbar-color:#c9ccd1 transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#cfd2d7;border:3px solid transparent;border-radius:8px;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:#b4b9c0;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-corner{background:transparent}
+::selection{background:#f7ded5;color:#1f2328}
+/* The native Windows arrow fights the 25px reserved padding; draw our own. */
+select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.4 1.6 6 6.2l4.6-4.6' fill='none' stroke='%236a6f76' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:11px 7px;transition:border-color .18s,box-shadow .18s}
+select:hover{border-color:#bac0c7}
+select:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-color:var(--accent)}
+select:disabled{cursor:not-allowed;opacity:.6}
+select option{color:var(--ink);background:var(--surface)}
+.model-config select{padding-right:30px}
+/* The search field draws its own border, so it needs its own focus ring. */
+.field-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.field-search input:focus-visible{outline:0}
+.command-input:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.table-container{scrollbar-gutter:stable;overscroll-behavior-x:contain}
+dialog{overscroll-behavior:contain}
+.segmented button:hover{background:#e6e9ec;color:var(--ink)}
+.segmented button[aria-pressed=true]:hover{background:white}

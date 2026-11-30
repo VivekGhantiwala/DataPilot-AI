@@ -38,6 +38,9 @@ The repository shipped two interfaces and never said which one to use. Studio wi
 - A cleaning pass whose options change nothing now says so, instead of rendering a before → after table of identical figures.
 - Null cells use a documented `.null-cell` token instead of an inline low-contrast grey.
 - Reports no longer overflow the viewport below 760px: the sheet stacks, the table scrolls inside its own box, and provenance labels shrink.
+- Scrollbars are thin and themed on every scroll region instead of the default Windows chrome, and the page reserves its gutter so routes do not shift sideways.
+- Dropdowns use a drawn chevron with explicit hover, focus, disabled and option states instead of the native Windows arrow.
+- The explorer search box and the command palette field now show a focus ring; focus was previously invisible when tabbing into them.
 
 ### 🐛 Fixed
 - `AdaBoostClassifier(algorithm="SAMME")` removed — dropped in scikit-learn 1.6.
