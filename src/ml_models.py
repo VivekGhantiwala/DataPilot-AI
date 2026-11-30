@@ -179,12 +179,14 @@ class MLModels:
                 "KNN": KNeighborsClassifier(),
                 "Decision Tree": DecisionTreeClassifier(random_state=self.random_state),
                 "Naive Bayes": GaussianNB(),
-                "AdaBoost": AdaBoostClassifier(random_state=self.random_state, algorithm="SAMME"),
+                # algorithm= was removed in scikit-learn 1.6 (SAMME is now the only option).
+                "AdaBoost": AdaBoostClassifier(random_state=self.random_state),
             }
 
             if XGBOOST_AVAILABLE:
                 models["XGBoost"] = XGBClassifier(
-                    random_state=self.random_state, eval_metric="logloss", use_label_encoder=False
+                    # use_label_encoder was removed in xgboost 2.1.
+                    random_state=self.random_state, eval_metric="logloss"
                 )
             if LIGHTGBM_AVAILABLE:
                 models["LightGBM"] = LGBMClassifier(random_state=self.random_state, verbose=-1)

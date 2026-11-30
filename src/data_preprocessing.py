@@ -130,12 +130,21 @@ class DataPreprocessor:
             df[cols_to_process] = df[cols_to_process].fillna(fill_value)
 
         elif strategy == "auto":
-            # Handle numerical columns
+            # Handle numerical columns.
+            # SimpleImputer drops features with no observed values
+            # (keep_empty_features=False), so it returns fewer columns than it was
+            # given and the positional assignment below raises
+            # "Columns must be same length as key". Split those out and drop them.
             num_cols = [c for c in cols_to_process if c in self.numerical_columns]
+            empty_num_cols = [c for c in num_cols if df[c].isna().all()]
+            num_cols = [c for c in num_cols if c not in empty_num_cols]
             if num_cols:
                 imputer = SimpleImputer(strategy=numerical_strategy)
                 df[num_cols] = imputer.fit_transform(df[num_cols])
                 self.imputers["numerical"] = imputer
+            if empty_num_cols:
+                df = df.drop(columns=empty_num_cols)
+                print(f"⚠️ Dropped all-missing numerical columns: {empty_num_cols}")
 
             # Handle categorical columns
             cat_cols = [c for c in cols_to_process if c in self.categorical_columns]

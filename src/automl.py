@@ -141,7 +141,9 @@ class AutoML:
                 "KNN": KNeighborsClassifier(n_jobs=-1),
                 "Decision Tree": DecisionTreeClassifier(random_state=self.random_state),
                 "Naive Bayes": GaussianNB(),
-                "AdaBoost": AdaBoostClassifier(random_state=self.random_state, algorithm="SAMME"),
+                # algorithm= was removed in scikit-learn 1.6; SAMME is the only
+                # boosting algorithm left, so the kwarg must not be passed.
+                "AdaBoost": AdaBoostClassifier(random_state=self.random_state),
             }
             if XGBOOST_AVAILABLE:
                 models["XGBoost"] = XGBClassifier(
