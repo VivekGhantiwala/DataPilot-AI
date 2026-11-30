@@ -40,7 +40,7 @@ class TestExploratoryAnalysis:
 
     def test_basic_statistics(self, eda):
         """Test basic statistics computation."""
-        stats = eda.basic_statistics()
+        stats = eda.basic_info()
         assert stats is not None
         assert isinstance(stats, (dict, pd.DataFrame))
 
@@ -70,13 +70,13 @@ class TestExploratoryAnalysis:
         data_with_missing.loc[0:5, "income"] = np.nan
 
         eda = ExploratoryAnalysis(data_with_missing)
-        missing = eda.missing_values_analysis()
+        missing = eda.missing_value_analysis()
 
         assert missing is not None
 
     def test_distribution_analysis(self, eda):
         """Test distribution analysis."""
-        dist = eda.distribution_analysis()
+        dist = eda.distribution_analysis("age")
         assert dist is not None
 
     def test_full_analysis(self, eda):
@@ -115,13 +115,13 @@ class TestEdgeCases:
         """Test with single row DataFrame."""
         data = pd.DataFrame({"a": [1], "b": [2]})
         eda = ExploratoryAnalysis(data)
-        assert eda.basic_statistics() is not None
+        assert eda.basic_info() is not None
 
     def test_all_same_values(self):
         """Test with constant values."""
         data = pd.DataFrame({"constant": [5] * 10})
         eda = ExploratoryAnalysis(data)
-        stats = eda.basic_statistics()
+        stats = eda.basic_info()
         assert stats is not None
 
     def test_mixed_dtypes(self):
@@ -135,4 +135,4 @@ class TestEdgeCases:
             }
         )
         eda = ExploratoryAnalysis(data)
-        assert eda.basic_statistics() is not None
+        assert eda.basic_info() is not None

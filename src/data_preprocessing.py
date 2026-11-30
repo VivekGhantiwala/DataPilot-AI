@@ -34,6 +34,10 @@ class DataPreprocessor:
         self.scalers = {}
         self.encoders = {}
         self.imputers = {}
+        # Baseline captured at load time so get_preprocessing_summary() can
+        # report what actually changed instead of guessing.
+        self.original_shape: Optional[Tuple[int, int]] = None
+        self.original_missing: Optional[int] = None
 
     def load_data(self, filepath: str, **kwargs) -> pd.DataFrame:
         """
@@ -48,6 +52,7 @@ class DataPreprocessor:
         """
         self.data = pd.read_csv(filepath, **kwargs)
         self._identify_column_types()
+        self._capture_baseline()
         print(f"✅ Data loaded successfully: {self.data.shape[0]} rows, {self.data.shape[1]} columns")
         return self.data
 
@@ -63,8 +68,15 @@ class DataPreprocessor:
         """
         self.data = df.copy()
         self._identify_column_types()
+        self._capture_baseline()
         print(f"✅ DataFrame loaded: {self.data.shape[0]} rows, {self.data.shape[1]} columns")
         return self.data
+
+    def _capture_baseline(self):
+        """Record shape and missing-cell count at load time."""
+        if self.data is not None:
+            self.original_shape = self.data.shape
+            self.original_missing = int(self.data.isna().sum().sum())
 
     def _identify_column_types(self):
         """Automatically identify numerical and categorical columns."""
@@ -357,6 +369,43 @@ class DataPreprocessor:
         self._identify_column_types()
         print(f"✅ Created {len(operations)} new features")
         return self.data
+
+    def get_preprocessing_summary(self) -> dict:
+        """
+        Summarise what preprocessing has changed so far.
+
+        Compares the current frame against the baseline captured at load time,
+        so the numbers reflect actual transformations rather than intent.
+
+        Returns:
+            dict: Before/after shape, cells and columns removed, and which
+            transformers were fitted.
+        """
+        if self.data is None:
+            raise ValueError("No data loaded. Use load_data() first.")
+
+        current_shape = self.data.shape
+        current_missing = int(self.data.isna().sum().sum())
+        original_shape = self.original_shape or current_shape
+        original_missing = self.original_missing
+        if original_missing is None:
+            original_missing = current_missing
+
+        return {
+            "original_shape": original_shape,
+            "current_shape": current_shape,
+            "shape": current_shape,
+            "rows_removed": original_shape[0] - current_shape[0],
+            "columns_removed": original_shape[1] - current_shape[1],
+            "missing_before": original_missing,
+            "missing_after": current_missing,
+            "missing_cells_handled": original_missing - current_missing,
+            "numerical_columns": list(self.numerical_columns),
+            "categorical_columns": list(self.categorical_columns),
+            "imputers_fitted": list(self.imputers),
+            "scalers_fitted": list(self.scalers),
+            "encoders_fitted": list(self.encoders),
+        }
 
     def get_clean_data(self) -> pd.DataFrame:
         """

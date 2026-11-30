@@ -427,6 +427,33 @@ class ExploratoryAnalysis:
 
         return results
 
+    def full_analysis(self) -> Dict[str, Any]:
+        """
+        Run the standard analysis suite and return every result in one dict.
+
+        Each section is independent: a section that cannot run on the given
+        data (for example correlations on a single column) records its error
+        instead of aborting the whole report.
+
+        Returns:
+            Dict[str, Any]: Section name -> result (or {"error": <message>})
+        """
+        results: Dict[str, Any] = {}
+
+        def section(name: str, fn):
+            try:
+                results[name] = fn()
+            except Exception as exc:  # a single bad section must not sink the rest
+                results[name] = {"error": f"{type(exc).__name__}: {exc}"}
+
+        section("basic_info", self.basic_info)
+        section("numeric_summary", self.numerical_summary)
+        section("categorical_summary", self.categorical_summary)
+        section("correlation", self.correlation_analysis)
+        section("missing_values", self.missing_value_analysis)
+        section("outliers", self.detect_outliers_summary)
+        return results
+
     def generate_report(self) -> str:
         """
         Generate a comprehensive text report of the EDA.
