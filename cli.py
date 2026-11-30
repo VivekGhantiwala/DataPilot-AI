@@ -15,6 +15,14 @@ import pandas as pd
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 
+# Windows consoles and pipes default to a legacy codepage (cp1252) that cannot
+# encode this CLI's status glyphs, which crashes help and every emoji print.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError, OSError):
+        pass
+
 
 def cmd_analyze(args):
     """Run exploratory data analysis."""
@@ -197,6 +205,17 @@ def cmd_dashboard(args):
     subprocess.run(cmd)
 
 
+def cmd_studio(args):
+    """Launch DataPilot Studio, the local-only web workspace."""
+    from studio.server import main as studio_main
+
+    print("🚀 Launching DataPilot Studio...")
+    print(f"   URL: http://127.0.0.1:{args.port}")
+    print("   Press Ctrl+C to stop\n")
+
+    studio_main(["--port", str(args.port)])
+
+
 def main():
     parser = argparse.ArgumentParser(
         prog="data-analysis-ai",
@@ -215,6 +234,9 @@ Examples:
 
   # Launch interactive dashboard
   python cli.py dashboard
+
+  # Launch the local-only Studio workspace
+  python cli.py studio
 
 For more info on each command, use: python cli.py <command> --help
         """,
@@ -285,6 +307,10 @@ For more info on each command, use: python cli.py <command> --help
     dashboard_parser = subparsers.add_parser("dashboard", help="Launch interactive dashboard")
     dashboard_parser.add_argument("--port", type=int, default=8501, help="Port number")
 
+    # Studio command
+    studio_parser = subparsers.add_parser("studio", help="Launch local-only Studio workspace")
+    studio_parser.add_argument("--port", type=int, default=8765, help="Port number")
+
     args = parser.parse_args()
 
     if args.command is None:
@@ -301,6 +327,7 @@ For more info on each command, use: python cli.py <command> --help
         "preprocess": cmd_preprocess,
         "report": cmd_report,
         "dashboard": cmd_dashboard,
+        "studio": cmd_studio,
     }
 
     try:
