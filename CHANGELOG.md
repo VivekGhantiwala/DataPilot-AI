@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 🐛 Fixed
 - **Gradient boosting silently reproduced the baseline.** Histogram gradient boosting defaults to 20 samples per leaf, so any frame with fewer than 40 training rows could not split at all and predicted the constant prior — it looked like a model that had failed to learn. Leaves now allow five rows, one-hot encoding produces dense output (the estimator rejects sparse), and a regression test pins boosting above the baseline.
 - **Empty confusion-matrix cells read as successes.** Every diagonal cell was painted as a hit, including zeros, so a model that predicted one class everywhere looked perfect on a three-class target. Hits now require a count.
+- **The prediction form was unstyled.** Number fields fell back to the browser's
+  default control — grey `inset` border, square corners, 17px text, spin buttons —
+  sitting directly beside themed dropdowns. They now share one control style:
+  40px tall, hairline border, 6px radius, tabular figures, no spinners, the same
+  focus ring; 46px and 16px text below 760px so touch and iOS are not second class.
 - **Row identifiers were trained on.** A column of unique sequential integers — or a name like `id`, `index`, `customer_id` — carries no signal, but trees split on it and nearest-neighbour models measure distance in row numbers; the scoring form also asked the user to type an ID. Such columns are now excluded from features and listed with the other unusable columns.
 
 ### 🚧 Coming Soon

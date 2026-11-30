@@ -192,3 +192,16 @@ dialog::backdrop{background:rgba(26,24,21,.45);backdrop-filter:blur(6px) saturat
 .score-prob b{font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink-2)}
 @media (max-width:760px){.matrix{font-size:.8rem}.matrix td{min-width:46px;padding:7px 8px}.score-fields{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}}
 @media (prefers-reduced-motion:reduce){.score-prob-track span{transition:none}}
+/* --- score field controls ------------------------------------------------
+   The scoring form is the one place the user types into the model, so its
+   inputs have to read as the same family of controls as the dropdowns
+   beside them: one height, one radius, one border, one focus ring.        */
+.score-field input[type=number]{appearance:textfield;-moz-appearance:textfield;font-variant-numeric:tabular-nums}
+.score-field input::-webkit-outer-spin-button,.score-field input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.score-field input,
+.score-field .cs-trigger{width:100%;max-width:none;min-height:40px;padding:9px 11px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);font:inherit;font-size:var(--fs-14);line-height:1.45;box-sizing:border-box;transition:border-color .15s,box-shadow .15s}
+.score-field input:hover,
+.score-field .cs-trigger:hover{border-color:#bac0c7}
+.score-field input:focus-visible,
+.score-field .cs-trigger:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--accent)}
+@media (max-width:760px){.score-field input,.score-field .cs-trigger{font-size:var(--fs-16);min-height:46px}}
