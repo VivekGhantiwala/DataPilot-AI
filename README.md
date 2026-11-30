@@ -33,7 +33,7 @@
   <a href="https://github.com/VivekGhantiwala/DataPilot-AI/releases"><img src="https://img.shields.io/badge/🚀_Version-1.0.0-6C63FF?style=for-the-badge&labelColor=1a1a2e" alt="Version"/></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/📜_License-MIT-00C853?style=for-the-badge&labelColor=1a1a2e" alt="License"/></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/🐍_Python-3.9+-3776AB?style=for-the-badge&labelColor=1a1a2e" alt="Python"/></a>
-  <a href="#"><img src="https://img.shields.io/badge/✅_Build-Passing-00C853?style=for-the-badge&labelColor=1a1a2e" alt="Build"/></a>
+  <a href="https://github.com/VivekGhantiwala/DataPilot-AI/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/⭐%20Studio-Local--first-6C63FF?style=for-the-badge&labelColor=1a1a2e" alt="DataPilot Studio"/></a>
 </p>
 
 <!-- Animated Badges Row 2 - Stats -->
@@ -46,7 +46,6 @@
 
 <!-- Code Quality Badges -->
 <p>
-  <img src="https://img.shields.io/badge/coverage-85%25-brightgreen?style=flat-square&logo=codecov&logoColor=white" alt="Coverage"/>
   <img src="https://img.shields.io/badge/code%20style-black-000000?style=flat-square&logo=python&logoColor=white" alt="Code Style"/>
   <img src="https://img.shields.io/badge/linting-flake8-blue?style=flat-square&logo=python&logoColor=white" alt="Linting"/>
   <img src="https://img.shields.io/badge/type%20check-mypy-blue?style=flat-square&logo=python&logoColor=white" alt="Type Check"/>
@@ -393,7 +392,12 @@ Whether you're a **data scientist** seeking to accelerate workflows, a **busines
 │   └── data_generator.py             # 🎲 Synthetic data generation
 │
 ├── 🎨 dashboard/
-│   └── app.py                        # 🌐 Streamlit web interface (550+ lines)
+│   └── app.py                        # 🌐 Streamlit dashboard (v1 — kept for reference)
+│
+├── 🖥️ studio/                        # Local-first web workspace (the primary interface)
+│   ├── server.py                     # 127.0.0.1-only stdlib server + strict CSP
+│   ├── analysis.py                   # Dataset profiling and honest model comparison
+│   └── static/                       # index.html · styles.css · app.js (no build step)
 │
 ├── 🧪 tests/                         # Test suite
 │   ├── test_automl.py
@@ -577,6 +581,40 @@ Then open **http://localhost:8501** in your browser.
 
 ---
 
+### 🖥️ DataPilot Studio — the local-first workspace
+
+The primary interface. One local process serves a lightweight web workspace on your own machine: no account, no cloud upload, no API key, and nothing to install beyond the project's Python dependencies.
+
+```bash
+# Using the CLI
+python cli.py studio
+
+# Or directly
+python -m studio --port 8765
+```
+
+Then open **http://127.0.0.1:8765**. The server binds to loopback only.
+
+| Section | What it shows |
+|:--------|:--------------|
+| 📊 **Overview** | A one-scroll reading: the strongest finding, dataset shape, completeness, the primary measure over time, and segment share |
+| 🔎 **Data explorer** | Per-column types and coverage, a Pearson correlation matrix, and a searchable, filterable row preview |
+| 💡 **Discoveries** | Missing cells, duplicates, period-over-period change, segment share, and the strongest relationship — from deterministic rules, not a language model |
+| 🧹 **Preprocess** | Deduplicate, handle missing values (flag, drop, or fill with mean/median/mode), and tame outliers with a before → after accounting of every row and cell — then leave with the cleaned copy as CSV, or the pass itself as a runnable `.py` script or `.ipynb` notebook |
+| 🤖 **Model lab** | Three candidates judged against a naive baseline on a fixed 75/25 split, with permutation importance — exportable as a complete pipeline from reading the file through to the model |
+| 📄 **Reports** | One printable document: provenance, key figures, discoveries, column coverage, and any model check or cleaning pass you actually ran — with the data and the code behind it |
+
+**Why it is built this way**
+
+- **It runs on `127.0.0.1` only.** Uploaded data is handled in memory for the duration of a request and is cleared when you reload the page. There is no server to deploy and no telemetry.
+- **It never oversells a result.** Every model is compared against a naive `DummyClassifier` / `DummyRegressor` baseline on held-out rows, and the interface says so plainly when nothing beats the baseline.
+- **Model results are marked exploratory.** They come from one fixed split on at most 10,000 rows — not a production validation, and the interface states that next to the numbers.
+- **The code it hands back is the code it ran.** Preprocess and Model lab export a plain-pandas (plus scikit-learn) script or notebook with no DataPilot import anywhere in it. The header records the before → after accounting the studio measured, so the export checks itself: run it and the numbers must match, or the two disagree and the studio is the one to re-examine.
+- **Nothing is described that did not happen.** The report carries a model check only when a comparison was run, and the pipeline rail on the Overview reads "Not run" or "Not tested" until each stage has actually been exercised.
+- **There is no build step.** The interface is plain HTML, CSS, and vanilla JavaScript served by Python's standard library: no npm, no bundler, no CDN.
+
+---
+
 ### ⌨️ Command Line Interface
 
 ```bash
@@ -633,7 +671,7 @@ predictions = automl.predict(X_new)
 automl.save("best_model.pkl")
 ```
 
-**Output:**
+**Illustrative output.** This shows the *shape* of the leaderboard, not a measured benchmark — no run of this repository produced these numbers. Real values depend entirely on your data, and a naive baseline row is always included so you can judge whether a model adds anything at all.
 ```
 ╔═══════════════════════════════════════════════════════════════════╗
 ║                        🏆 Model Leaderboard                        ║
@@ -899,6 +937,8 @@ quick = ai.get_quick_insights()
 
 ### 🏆 Sample Leaderboard Output
 
+> ⚠️ **Illustrative, not measured.** The table below shows the *layout* of the output. These figures were not produced by any run of this repository, and no benchmark was performed to obtain them. Treat them as a formatting example only.
+
 ```
 ╔═══════════════════════════════════════════════════════════════════════════════════╗
 ║                           🏆 AUTOML MODEL LEADERBOARD                             ║
@@ -1091,6 +1131,8 @@ services:
 <div align="center">
 
 ### 📊 Overall Progress
+
+**Not a measured metric.** The bars below describe planning intent only — they are not test coverage, completion percentages, or shipped scope.
 
 ```
 Completed    ████████████████████████████████░░░░░░░░  80%

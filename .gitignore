@@ -202,3 +202,8 @@ temp/
 secrets.yaml
 secrets.json
 config.local.yaml
+# local audit env
+.venv-audit/
+
+# design tool state (keep DESIGN.md instead)
+.impeccable/
