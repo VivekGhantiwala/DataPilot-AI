@@ -74,6 +74,18 @@ def test_unknown_model_id_is_rejected():
         predict_row("missing", {"x1": 1.0})
 
 
+def test_row_identifiers_are_not_features(frame):
+    """A row counter is not a predictor: left in, nearest-neighbour models read
+    it as distance and the scoring form asks the user for an ID."""
+    import numpy as np
+    frame = frame.copy()
+    frame.insert(0, "id", np.arange(1, len(frame) + 1))
+    result = compare_models(frame, "y")
+    assert "id" in result["excluded"]
+    assert all(row["name"] != "id" for row in result["features"])
+    assert "id" not in {row["name"] for row in result["importance"]}
+
+
 def test_model_exports_as_joblib(result):
     from studio.analysis import model_bytes
     blob = model_bytes(result["modelId"])

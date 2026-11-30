@@ -21,6 +21,7 @@ const ICONS = {
   database: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
   sparkles: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
   models: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5l3 8M16 7.5l-3 8"/>',
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
   report: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
   shield: '<path d="M12 3l7 3v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6z"/><path d="M9.2 12.2l2 2 3.6-3.9"/>',
   'arrow-up': '<path d="M12 19V5M6 11l6-6 6 6"/>',
@@ -120,6 +121,11 @@ const PAGE_META = {
     crumb: 'Model lab',
     title: 'Test your assumptions<br class="mobile-break"> honestly<span class="accent">.</span>',
     description: 'Every candidate is judged against a naive baseline on held-out rows.'
+  },
+  predict: {
+    crumb: 'Prediction',
+    title: 'Ask the model<br class="mobile-break"> a what-if<span class="accent">.</span>',
+    description: 'One row, only the columns that matter, and the answer the trained pipeline gives.'
   },
   reports: {
     crumb: 'Reports',
@@ -505,6 +511,11 @@ function modelsPage(p) {
 
     const baseline = m.results.find((r) => r.name === 'Baseline');
     const gain = baseline && winner ? winner.score - baseline.score : null;
+    const scoreCallout = m.modelId
+      ? '<div class="section-heading"><div><h2>Score a case</h2>' +
+        '<p>The winner is fitted and waiting — open the prediction tab to ask it about one row.</p></div>' +
+        '<a class="button" href="#predict">' + icon('arrow-right') + ' Open prediction</a></div>'
+      : '';
 
     const importance = (m.importance || []).slice(0, 8);
     const maxImportance = importance.length ? Math.max.apply(null, importance.map((f) => Math.abs(f.value))) || 1 : 1;
@@ -529,7 +540,7 @@ function modelsPage(p) {
       '<div class="section-heading"><div><h2>What the result leaned on</h2>' +
       '<p>Permutation importance on held-out rows &mdash; a shuffled feature that costs accuracy mattered.</p></div></div>' +
       bars +
-      scorePanel(m) +
+      scoreCallout +
       '<p class="method-note">' + esc(m.note) + (m.excluded && m.excluded.length
         ? ' Excluded as unusable: ' + esc(m.excluded.slice(0, 8).join(', ')) + (m.excluded.length > 8 ? ' and ' + int(m.excluded.length - 8) + ' more' : '') + '.'
         : '') + '</p>' +
@@ -540,6 +551,28 @@ function modelsPage(p) {
   return '<div class="view-intro"><h2>Model lab</h2>' +
     '<p>A shortlist of standard algorithms against a naive baseline. If a model cannot beat the baseline, the interface will say so.</p></div>' +
     '<div class="model-grid">' + config + body + '</div>';
+}
+
+/* --------------------------------------------------------- the predict tab */
+
+function predictPage() {
+  const m = state.model;
+  if (!m) {
+    return '<div class="empty-state"><h2>Nothing to score yet</h2>' +
+      '<p>The prediction tab answers from the last model you trained. Run a comparison in the lab first.</p>' +
+      '<a class="button" href="#models">' + icon('models') + ' Open the model lab</a></div>';
+  }
+  if (!m.modelId) {
+    return '<div class="empty-state"><h2>This result has no stored model</h2>' +
+      '<p>Comparisons made before the prediction tab existed cannot be scored. Run the comparison again.</p>' +
+      '<a class="button" href="#models">' + icon('models') + ' Re-run the comparison</a></div>';
+  }
+  const best = (m.results || [])[0] || {};
+  return '<div class="section-heading"><div><h2>Score a row</h2>' +
+    '<p>Target <strong>' + esc(m.target) + '</strong> · ' + esc(best.name || 'model') +
+    ' · ' + esc(m.metric || 'score') + ' ' + (best.score != null ? Number(best.score).toFixed(3) : '—') +
+    '</p></div><a class="button ghost" href="#models">' + icon('arrow-right') + ' Back to the lab</a></div>' +
+    scorePanel(m);
 }
 
 /* --------------------------------------------------------- model evidence */
@@ -604,8 +637,7 @@ function scorePanel(m) {
   }).join('');
   const more = m.features.length > shown.length
     ? '<p class="score-hint">' + int(m.features.length - shown.length) + ' more features use their column medians.</p>' : '';
-  return '<div class="section-heading"><div><h2>Score a row</h2>' +
-    '<p>The winning pipeline, ready to answer. Defaults are column medians — change what you know.</p></div></div>' +
+  return '<p class="score-hint">Defaults are column medians — change only what you know.</p>' +
     '<form class="score-form" id="score-form"><div class="score-fields">' + fields + '</div>' + more +
     '<div class="score-actions"><button class="button primary" type="submit" id="score-submit">' + icon('play') + 'Predict</button>' +
     '<button class="button" type="button" id="download-model">' + icon('download') + 'Download model (.joblib)</button></div>' +
@@ -1011,6 +1043,7 @@ const PAGE_RENDERERS = {
   insights: discoveriesPage,
   preprocess: preprocessPage,
   models: modelsPage,
+  predict: predictPage,
   reports: reportsPage
 };
 

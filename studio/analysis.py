@@ -432,6 +432,30 @@ def _remember_model(pipeline, encoder, task, features):
     return token
 
 
+def _identifier_columns(df):
+    """Columns that number the rows rather than describe them.
+
+    A unique, strictly rising integer is a row counter under any name; a name
+    like ``id`` or ``customer_id`` is one even when the numbers skip. Both hurt:
+    trees use them as arbitrary split points and nearest-neighbour models treat
+    them as distance, so predictions move when an unrelated row is inserted.
+    """
+    labels = {"id", "index", "idx", "rowid", "row_id", "unnamed: 0", "unnamed_0"}
+    found = []
+    for name in df.columns:
+        col = df[name]
+        if not pd.api.types.is_integer_dtype(col) or col.isna().any():
+            continue
+        if col.nunique() != len(col):
+            continue
+        steps = np.diff(col.to_numpy())
+        sequential = bool((steps > 0).all() or (steps < 0).all())
+        label = str(name).strip().lower()
+        if sequential or label in labels or label.endswith("_id"):
+            found.append(name)
+    return found
+
+
 def _feature_spec(X):
     """What the scoring form needs to know about each input column."""
     spec = []
@@ -559,6 +583,7 @@ def compare_models(df, target, task="auto"):
         encoder = None
     excluded = [c for c in data if data[c].isna().all() or data[c].nunique() <= 1 or
                 (not pd.api.types.is_numeric_dtype(data[c]) and data[c].nunique() > 40)]
+    excluded += [c for c in _identifier_columns(data) if c not in excluded]
     X = data.drop(columns=excluded)
     if X.shape[1] == 0:
         raise ValueError("No usable features remain. Add numeric or low-cardinality categorical columns.")
