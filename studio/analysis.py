@@ -4,7 +4,10 @@ import datetime
 import io
 import json
 import math
+import threading
 import time
+import uuid
+from collections import OrderedDict
 
 import numpy as np
 import pandas as pd
@@ -414,6 +417,113 @@ def _candidate_models(task):
     return models
 
 
+_MODEL_CACHE = OrderedDict()
+_MODEL_LOCK = threading.Lock()
+_MODEL_CACHE_MAX = 4
+
+
+def _remember_model(pipeline, encoder, task, features):
+    """Keep the fitted winner in memory so rows can be scored without refitting."""
+    token = uuid.uuid4().hex
+    with _MODEL_LOCK:
+        _MODEL_CACHE[token] = {"pipeline": pipeline, "encoder": encoder, "task": task, "features": features}
+        while len(_MODEL_CACHE) > _MODEL_CACHE_MAX:
+            _MODEL_CACHE.popitem(last=False)
+    return token
+
+
+def _feature_spec(X):
+    """What the scoring form needs to know about each input column."""
+    spec = []
+    for name in X.columns:
+        col = X[name]
+        if pd.api.types.is_numeric_dtype(col):
+            usable = col.dropna()
+            spec.append({"name": name, "kind": "number",
+                         "median": round(float(usable.median()), 4) if len(usable) else 0.0,
+                         "minimum": round(float(usable.min()), 4) if len(usable) else 0.0,
+                         "maximum": round(float(usable.max()), 4) if len(usable) else 1.0})
+        else:
+            counts = col.astype(str).value_counts()
+            spec.append({"name": name, "kind": "category", "values": [str(v) for v in counts.index[:12]]})
+    return spec
+
+
+def _diagnostics(best, task, X_test, y_test, encoder):
+    """What the winner got wrong, on the same held-out rows that ranked it."""
+    from sklearn.metrics import confusion_matrix, mean_absolute_error, roc_auc_score
+    predicted = best.predict(X_test)
+    if task == "classification":
+        codes = sorted(set(np.asarray(y_test).tolist()))
+        names = [str(v) for v in encoder.inverse_transform(codes)]
+        payload = {"kind": "classification", "labels": names,
+                   "matrix": confusion_matrix(y_test, predicted, labels=codes).tolist()}
+        if len(codes) == 2 and hasattr(best, "predict_proba"):
+            try:
+                payload["auc"] = round(float(roc_auc_score(y_test, best.predict_proba(X_test)[:, 1])), 4)
+            except ValueError:
+                pass
+        return payload
+    residual = np.asarray(y_test, dtype=float) - np.asarray(predicted, dtype=float)
+    return {"kind": "regression",
+            "points": [[round(float(p), 4), round(float(r), 4)] for p, r in zip(predicted, residual)][:240],
+            "rmse": round(float(np.sqrt(np.mean(residual ** 2))), 4),
+            "mae": round(float(mean_absolute_error(y_test, predicted)), 4)}
+
+
+def _validation(best, task, X, y):
+    """Cross-validated score for the winner: a second opinion on the single split."""
+    from sklearn.model_selection import cross_val_score
+    folds = 5 if len(y) <= 2500 else 3
+    try:
+        scores = cross_val_score(best, X, y, cv=folds, n_jobs=1,
+                                 scoring="accuracy" if task == "classification" else "r2")
+    except (ValueError, TypeError):
+        return None
+    return {"folds": folds, "metric": "Accuracy" if task == "classification" else "R²",
+            "mean": round(float(scores.mean()), 4), "sd": round(float(scores.std()), 4)}
+
+
+def predict_row(token, row):
+    """Score one hand-entered row against the stored winner."""
+    if not token or not isinstance(row, dict):
+        raise ValueError("Run a model comparison before scoring rows.")
+    with _MODEL_LOCK:
+        entry = _MODEL_CACHE.get(token)
+        if entry is not None:
+            _MODEL_CACHE.move_to_end(token)
+    if entry is None:
+        raise ValueError("That comparison is no longer in memory. Run it again to score rows.")
+    frame = pd.DataFrame([{f["name"]: row.get(f["name"]) for f in entry["features"]}])
+    for f in entry["features"]:
+        if f["kind"] == "number":
+            frame[f["name"]] = pd.to_numeric(frame[f["name"]], errors="coerce")
+        else:
+            frame[f["name"]] = frame[f["name"]].map(lambda v: str(v) if pd.notna(v) else np.nan)
+    prediction = entry["pipeline"].predict(frame)[0]
+    if entry["task"] == "classification":
+        label = str(entry["encoder"].inverse_transform([int(prediction)])[0])
+        payload = {"prediction": label, "task": "classification"}
+        if hasattr(entry["pipeline"], "predict_proba"):
+            probabilities = entry["pipeline"].predict_proba(frame)[0]
+            payload["probabilities"] = {str(c): round(float(p), 4)
+                                        for c, p in zip(entry["encoder"].classes_, probabilities)}
+        return payload
+    return {"prediction": round(float(prediction), 4), "task": "regression"}
+
+
+def model_bytes(token):
+    """The fitted pipeline as a portable joblib file."""
+    import joblib
+    with _MODEL_LOCK:
+        entry = _MODEL_CACHE.get(token)
+    if entry is None:
+        raise ValueError("That comparison is no longer in memory. Run it again to download the model.")
+    buffer = io.BytesIO()
+    joblib.dump(entry["pipeline"], buffer)
+    return buffer.getvalue()
+
+
 def compare_models(df, target, task="auto"):
     """Split before preprocessing, compare against a dummy baseline, explain on holdout."""
     from sklearn.compose import ColumnTransformer
@@ -443,7 +553,10 @@ def compare_models(df, target, task="auto"):
             raise ValueError("Classification needs 2–30 classes with at least two observations in each class.")
         # XGBoost's sklearn wrapper wants contiguous integer labels; encode once
         # here so every candidate sees the same target representation.
-        y = pd.Series(LabelEncoder().fit_transform(y), index=y.index, name=y.name)
+        encoder = LabelEncoder()
+        y = pd.Series(encoder.fit_transform(y), index=y.index, name=y.name)
+    else:
+        encoder = None
     excluded = [c for c in data if data[c].isna().all() or data[c].nunique() <= 1 or
                 (not pd.api.types.is_numeric_dtype(data[c]) and data[c].nunique() > 40)]
     X = data.drop(columns=excluded)
@@ -479,8 +592,13 @@ def compare_models(df, target, task="auto"):
     importance = permutation_importance(best, X_test, y_test, n_repeats=3, random_state=42,
                                        scoring="accuracy" if task == "classification" else "r2", max_samples=min(300, len(X_test)))
     features = sorted([{"name": c, "value": round(float(v), 4)} for c, v in zip(X.columns, importance.importances_mean)], key=lambda x: x["value"], reverse=True)
+    spec = _feature_spec(X)
+    diagnostics = _diagnostics(best, task, X_test, y_test, encoder)
+    validation = _validation(best, task, X, y)
+    token = _remember_model(best, encoder, task, spec)
     return clean_json({"task": task, "target": target, "metric": "Accuracy" if task == "classification" else "R²",
                        "secondaryMetric": "Weighted F1" if task == "classification" else "MAE",
                        "trainRows": len(X_train), "testRows": len(X_test), "excluded": excluded,
                        "results": results, "importance": features, "seed": 42,
+                       "modelId": token, "features": spec, "diagnostics": diagnostics, "validation": validation,
                        "note": "Exploratory comparison on one fixed 75/25 split, not a production validation. Features may leak the target; review them before using a model. At most 10,000 labeled rows are used."})

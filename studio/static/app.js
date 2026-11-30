@@ -524,9 +524,12 @@ function modelsPage(p) {
         ? '+' + (gain * 100).toFixed(1) + '% over baseline'
         : 'no meaningful gain over baseline') + '</span>' : '') + '</div>' +
       '<div class="model-ranking">' + rows + '</div>' +
+      validationLine(m) +
+      diagnosticsBlock(m) +
       '<div class="section-heading"><div><h2>What the result leaned on</h2>' +
       '<p>Permutation importance on held-out rows &mdash; a shuffled feature that costs accuracy mattered.</p></div></div>' +
       bars +
+      scorePanel(m) +
       '<p class="method-note">' + esc(m.note) + (m.excluded && m.excluded.length
         ? ' Excluded as unusable: ' + esc(m.excluded.slice(0, 8).join(', ')) + (m.excluded.length > 8 ? ' and ' + int(m.excluded.length - 8) + ' more' : '') + '.'
         : '') + '</p>' +
@@ -537,6 +540,127 @@ function modelsPage(p) {
   return '<div class="view-intro"><h2>Model lab</h2>' +
     '<p>A shortlist of standard algorithms against a naive baseline. If a model cannot beat the baseline, the interface will say so.</p></div>' +
     '<div class="model-grid">' + config + body + '</div>';
+}
+
+/* --------------------------------------------------------- model evidence */
+
+/** A second opinion on the single split, when the winner could be cross-validated. */
+function validationLine(m) {
+  const v = m.validation;
+  if (!v) return '';
+  return '<p class="validation-line">' + icon('check') + '<span>' + int(v.folds) + '-fold cross-validation across every labelled row: <strong>' +
+    esc(v.metric) + ' ' + v.mean.toFixed(3) + ' &plusmn; ' + v.sd.toFixed(3) + '</strong> — a second opinion on the single split.</span></p>';
+}
+
+/** Classification: the confusion matrix. Regression: predicted against residual. */
+function diagnosticsBlock(m) {
+  const d = m.diagnostics;
+  if (!d) return '';
+  if (d.kind === 'classification') {
+    const head = '<tr><th scope="col">actual &rarr; predicted</th>' +
+      d.labels.map((label) => '<th scope="col">' + esc(label) + '</th>').join('') + '</tr>';
+    const body = d.matrix.map((row, i) =>
+      '<tr><th scope="row">' + esc(d.labels[i]) + '</th>' +
+      row.map((count, j) => '<td class="' + (i === j && count ? 'diag-hit' : (count ? 'diag-miss' : 'diag-zero')) + '">' +
+        int(count) + '</td>').join('') + '</tr>').join('');
+    return '<div class="section-heading"><div><h2>Where the winner misses</h2>' +
+      '<p>Confusion matrix on the same ' + int(m.testRows) + ' held-out rows' +
+      (d.auc != null ? ' · ROC AUC ' + d.auc.toFixed(3) : '') + '.</p></div></div>' +
+      '<div class="matrix-wrap"><table class="matrix"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
+  }
+  return '<div class="section-heading"><div><h2>Residuals</h2>' +
+    '<p>Predicted against actual minus predicted on held-out rows. A good fit hugs the zero line. RMSE ' +
+    d.rmse.toFixed(3) + ', MAE ' + d.mae.toFixed(3) + '.</p></div></div>' + residualChart(d.points);
+}
+
+/** A dot per held-out row: x is the prediction, y the error. */
+function residualChart(points) {
+  if (!points || !points.length) return '';
+  const width = 340, height = 170, pad = 14, middle = height / 2;
+  const xs = points.map((p) => p[0]);
+  const minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+  const span = maxX - minX || 1;
+  const maxError = Math.max.apply(null, points.map((p) => Math.abs(p[1]))) || 1;
+  const x = (v) => pad + ((v - minX) / span) * (width - pad * 2);
+  const y = (v) => middle - (v / maxError) * (middle - pad);
+  const dots = points.map((p) => '<circle cx="' + x(p[0]).toFixed(1) + '" cy="' + y(p[1]).toFixed(1) + '" r="2.4"/>').join('');
+  return '<svg class="residuals" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Residual plot for ' +
+    points.length + ' held-out predictions">' +
+    '<line class="residual-axis" x1="' + pad + '" y1="' + middle + '" x2="' + (width - pad) + '" y2="' + middle + '"/>' +
+    dots + '</svg>';
+}
+
+/** Send one case through the stored winner; defaults are column medians. */
+function scorePanel(m) {
+  if (!m.modelId || !m.features || !m.features.length) return '';
+  const shown = m.features.slice(0, 10);
+  const fields = shown.map((f) => {
+    if (f.kind === 'category') {
+      return '<label class="score-field"><span>' + esc(f.name) + '</span><select data-score-field="' + esc(f.name) + '">' +
+        f.values.map((v) => '<option>' + esc(v) + '</option>').join('') + '</select></label>';
+    }
+    return '<label class="score-field"><span>' + esc(f.name) + '</span><input type="number" step="any" data-score-field="' +
+      esc(f.name) + '" value="' + f.median + '"></label>';
+  }).join('');
+  const more = m.features.length > shown.length
+    ? '<p class="score-hint">' + int(m.features.length - shown.length) + ' more features use their column medians.</p>' : '';
+  return '<div class="section-heading"><div><h2>Score a row</h2>' +
+    '<p>The winning pipeline, ready to answer. Defaults are column medians — change what you know.</p></div></div>' +
+    '<form class="score-form" id="score-form"><div class="score-fields">' + fields + '</div>' + more +
+    '<div class="score-actions"><button class="button primary" type="submit" id="score-submit">' + icon('play') + 'Predict</button>' +
+    '<button class="button" type="button" id="download-model">' + icon('download') + 'Download model (.joblib)</button></div>' +
+    '<output class="score-output" id="score-output" aria-live="polite"></output></form>';
+}
+
+async function scoreRow(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const row = {};
+  form.querySelectorAll('[data-score-field]').forEach((input) => {
+    row[input.dataset.scoreField] = input.value === '' ? null : input.value;
+  });
+  const button = $('#score-submit');
+  const output = $('#score-output');
+  if (button) button.disabled = true;
+  if (output) { output.className = 'score-output'; output.textContent = 'Scoring…'; }
+  try {
+    const result = await api('/api/predict', { modelId: state.model.modelId, row });
+    const value = typeof result.prediction === 'number' ? result.prediction.toFixed(3) : String(result.prediction);
+    const probs = result.probabilities ? Object.entries(result.probabilities).sort((a, b) => b[1] - a[1]) : [];
+    output.innerHTML = '<span class="score-answer">Prediction <strong>' + esc(value) + '</strong></span>' +
+      (probs.length ? probs.map(([label, p]) => '<span class="score-prob"><span>' + esc(label) + '</span>' +
+        '<span class="score-prob-track"><span style="width:' + (p * 100).toFixed(1) + '%"></span></span>' +
+        '<b>' + (p * 100).toFixed(1) + '%</b></span>').join('') : '');
+  } catch (err) {
+    if (output) output.textContent = err.message;
+    showError(err.message);
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function downloadModel() {
+  try {
+    const response = await fetch('/api/model', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ modelId: state.model.modelId })
+    });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => null);
+      throw new Error(payload && payload.error ? payload.error : 'The model could not be exported.');
+    }
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'datapilot-model.joblib';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast('Model downloaded');
+  } catch (err) {
+    showError(err.message);
+  }
 }
 
 /* ----------------------------------------------------------- the document */
@@ -969,6 +1093,10 @@ function bindPageEvents() {
 
   const run = $('#run-model');
   if (run) run.addEventListener('click', runModel);
+  const scoreForm = $('#score-form');
+  if (scoreForm) scoreForm.addEventListener('submit', scoreRow);
+  const modelDownload = $('#download-model');
+  if (modelDownload) modelDownload.addEventListener('click', downloadModel);
 
   const missingSelect = $('#preprocess-missing');
   if (missingSelect) missingSelect.addEventListener('change', () => { state.preprocessMissing = missingSelect.value; render(); });

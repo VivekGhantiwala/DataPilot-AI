@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from studio.analysis import compare_models, load_data, prepare_data, profile
+from studio.analysis import compare_models, load_data, model_bytes, predict_row, prepare_data, profile
 from studio.export_code import export as export_code
 
 STATIC = Path(__file__).parent / "static"
@@ -18,12 +18,14 @@ PREPROCESS_LOCK = threading.Lock()
 
 
 class Handler(BaseHTTPRequestHandler):
-    def reply(self, status, body, content_type="application/json; charset=utf-8"):
+    def reply(self, status, body, content_type="application/json; charset=utf-8", filename=None):
         if not isinstance(body, bytes):
             body = json.dumps(body, allow_nan=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
+        if filename:
+            self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
@@ -56,7 +58,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
-        if path not in ("/api/analyze", "/api/models", "/api/preprocess", "/api/export"):
+        if path not in ("/api/analyze", "/api/models", "/api/preprocess", "/api/export",
+                        "/api/predict", "/api/model"):
             return self.reply(404, {"error": "Endpoint not found."})
         # No cross-origin API access to a user's local analysis process.
         origin = self.headers.get("Origin")
@@ -71,6 +74,12 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(size))
             if not isinstance(payload, dict):
                 raise ValueError("Expected a JSON object.")
+            # Scoring and download use the model already cached in memory; no CSV.
+            if path == "/api/predict":
+                return self.reply(200, predict_row(payload.get("modelId"), payload.get("row")))
+            if path == "/api/model":
+                body = model_bytes(payload.get("modelId"))
+                return self.reply(200, body, "application/octet-stream", "datapilot-model.joblib")
             df = load_data(payload)
             if path == "/api/models":
                 if not MODEL_LOCK.acquire(blocking=False):

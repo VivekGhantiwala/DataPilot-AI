@@ -38,3 +38,44 @@ def test_boosted_trees_beat_the_baseline_on_signal(frame):
     by_name = {row["name"]: row["score"] for row in result["results"]}
     assert by_name["Gradient boosting"] > by_name["Baseline"]
     assert by_name["Random forest"] > by_name["Baseline"]
+
+
+@pytest.fixture(scope="module")
+def result(frame):
+    return compare_models(frame, "y")
+
+
+def test_comparison_ships_evidence_and_a_scoring_handle(result):
+    """The lab must return what it saw, not just a ranking: a matrix that adds
+    up to the held-out rows, a cross-validated second opinion, and a token
+    that lets the UI score rows without refitting."""
+    assert result["modelId"]
+    assert {f["name"] for f in result["features"]} <= {"x1", "x2", "kind"}
+    diagnostics = result["diagnostics"]
+    assert diagnostics["kind"] == "classification"
+    assert len(diagnostics["matrix"]) == len(diagnostics["labels"]) == 2
+    assert sum(map(sum, diagnostics["matrix"])) == result["testRows"]
+    assert diagnostics["auc"] is not None
+    assert 0.0 <= diagnostics["auc"] <= 1.0
+    assert result["validation"]["folds"] in (3, 5)
+    assert 0.0 <= result["validation"]["mean"] <= 1.0
+
+
+def test_predict_row_scores_and_reports_probabilities(result):
+    from studio.analysis import predict_row
+    scored = predict_row(result["modelId"], {"x1": 2.0, "x2": 0.0, "kind": "a"})
+    assert scored["prediction"] in {"0", "1"}
+    assert abs(sum(scored["probabilities"].values()) - 1.0) < 0.01
+
+
+def test_unknown_model_id_is_rejected():
+    from studio.analysis import predict_row
+    with pytest.raises(ValueError):
+        predict_row("missing", {"x1": 1.0})
+
+
+def test_model_exports_as_joblib(result):
+    from studio.analysis import model_bytes
+    blob = model_bytes(result["modelId"])
+    assert blob[:2] == b"\x80\x04"  # pickle protocol 4 header written by joblib
+    assert len(blob) > 500
