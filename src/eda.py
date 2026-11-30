@@ -245,7 +245,13 @@ class ExploratoryAnalysis:
         # Normality tests
         if len(data) >= 8:  # Minimum sample size for these tests
             shapiro_stat, shapiro_p = stats.shapiro(data[:5000])  # Limit for large datasets
-            _, ks_p = stats.kstest(data, "norm", args=(data.mean(), data.std()))
+            # Pass the frozen cdf as a callable instead of the ("norm", args=...)
+            # form: scipy 1.17 broke that path (ndtr() got 3 positional args).
+            std = float(data.std())
+            if std > 0:
+                ks_p = float(stats.kstest(data, stats.norm(loc=float(data.mean()), scale=std).cdf).pvalue)
+            else:
+                ks_p = None
         else:
             shapiro_stat, shapiro_p = None, None
             ks_p = None
