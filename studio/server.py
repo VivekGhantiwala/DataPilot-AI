@@ -42,6 +42,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(500, {"error": "The sample dataset could not be prepared."})
         assets = {"/": ("index.html", "text/html; charset=utf-8"),
                   "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+                  "/select.js": ("select.js", "text/javascript; charset=utf-8"),
                   "/styles.css": ("styles.css", "text/css; charset=utf-8"),
                   "/favicon.svg": ("favicon.svg", "image/svg+xml")}
         if path not in assets:

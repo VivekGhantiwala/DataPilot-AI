@@ -40,6 +40,7 @@ The repository shipped two interfaces and never said which one to use. Studio wi
 - Reports no longer overflow the viewport below 760px: the sheet stacks, the table scrolls inside its own box, and provenance labels shrink.
 - Scrollbars are thin and themed on every scroll region instead of the default Windows chrome, and the page reserves its gutter so routes do not shift sideways.
 - Dropdowns use a drawn chevron with explicit hover, focus, disabled and option states instead of the native Windows arrow.
+- **Native dropdown menus are replaced by a themed listbox.** A `<select>` popup is drawn by the operating system, so it ignored every token in the design no matter how the closed control was styled. `studio/static/select.js` keeps the real `<select>` in the DOM — its value, `change` event and any listener keep working — but hides it behind a combobox button and renders its own popup: page-coloured surface, shadow, check glyph on the current option, accent row for the keyboard cursor, type-ahead, and `Enter`/`Space`/arrows/`Home`/`End`/`Escape` handling with focus kept on the button. Options are rebuilt on every open, so re-rendered lists stay correct.
 - The explorer search box and the command palette field now show a focus ring; focus was previously invisible when tabbing into them.
 
 ### 🐛 Fixed
