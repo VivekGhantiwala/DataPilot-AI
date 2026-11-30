@@ -37,6 +37,7 @@ The repository shipped two interfaces and never said which one to use. Studio wi
 - `Escape` closes the mobile drawer and returns focus to the menu button.
 - A cleaning pass whose options change nothing now says so, instead of rendering a before → after table of identical figures.
 - Null cells use a documented `.null-cell` token instead of an inline low-contrast grey.
+- Reports no longer overflow the viewport below 760px: the sheet stacks, the table scrolls inside its own box, and provenance labels shrink.
 
 ### 🐛 Fixed
 - `AdaBoostClassifier(algorithm="SAMME")` removed — dropped in scikit-learn 1.6.
