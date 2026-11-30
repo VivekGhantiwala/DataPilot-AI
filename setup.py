@@ -43,7 +43,7 @@ setup(
     ],
     package_dir={"": "."},
     packages=find_packages(where=".", exclude=["tests", "tests.*"]),
-    python_requires=">=3.9",
+    python_requires=">=3.11",
     install_requires=[
         "pandas>=2.0.0",
         "numpy>=1.24.0",

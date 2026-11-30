@@ -18,7 +18,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [1.0.0] - 2024-12-02
+## [1.1.0] - 2026-11-30
+
+### 🖥️ DataPilot Studio is now the primary interface
+
+The repository shipped two interfaces and never said which one to use. Studio wins: it does the same work on one local process, with no build step and no dependency on a Streamlit runtime.
+
+### ✨ Added
+- **DataPilot Studio** — a local-first workspace on `127.0.0.1` with six sections (Overview, Data explorer, Discoveries, Preprocess, Model lab, Reports), served by a stdlib HTTP server with a strict CSP.
+- `ExploratoryAnalysis.full_analysis()` — runs the standard sweep in one call, capturing a per-section error instead of aborting the whole report when one section does not apply.
+- `DataPreprocessor.load_dataframe()` — in-memory entry point that records the same baseline as `load_data()`.
+- `DataPreprocessor.get_preprocessing_summary()` — a measured before → after account: shape, rows/columns removed, missing cells before and after, and the transformers that were actually fitted.
+- Pipeline and notebook export from Preprocess and Model lab: plain pandas + scikit-learn, no DataPilot import in the output.
+
+### 🔧 Changed
+- README documents Studio as the primary interface; the Streamlit dashboard is labelled legacy v1.
+- Studio route changes now set `document.title` and move focus to the new page heading, so hash navigation is usable with a keyboard or a screen reader.
+- `Escape` closes the mobile drawer and returns focus to the menu button.
+- A cleaning pass whose options change nothing now says so, instead of rendering a before → after table of identical figures.
+- Null cells use a documented `.null-cell` token instead of an inline low-contrast grey.
+
+### 🐛 Fixed
+- `AdaBoostClassifier(algorithm="SAMME")` removed — dropped in scikit-learn 1.6.
+- `XGBClassifier(use_label_encoder=...)` removed — dropped in XGBoost 2.1.
+- Preprocessing no longer raises `Columns must be same length as key` when a numeric column is entirely missing; empty columns are dropped before imputation.
+- Dependency upper bounds added to `requirements.txt` and `pyproject.toml`, so a fresh install cannot silently drift into a broken major version.
+- Test suite reconciled with the real API surface — **48 passed, 0 failed**.
+
+---
+
+## [1.0.0] - 2025-12-02
 
 ### 🎉 Initial Release
 

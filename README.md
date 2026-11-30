@@ -141,8 +141,8 @@ Whether you're a **data scientist** seeking to accelerate workflows, a **busines
 │   Train 10+ models with        Publication-ready charts       Smart pattern    │
 │   one line of code             with Plotly & Seaborn          detection        │
 │                                                                                 │
-│   ⚡ BLAZING FAST              🔍 EXPLAINABLE AI              🌐 WEB DASHBOARD │
-│   Optimized algorithms         SHAP & LIME built-in          Streamlit UI      │
+│   ⚡ BLAZING FAST              🔍 EXPLAINABLE AI              🌐 LOCAL WORKSPACE│
+│   Optimized algorithms         SHAP & LIME built-in          DataPilot Studio  │
 │   with XGBoost & LightGBM      for model transparency        no coding needed  │
 │                                                                                 │
 └─────────────────────────────────────────────────────────────────────────────────┘
@@ -558,30 +558,7 @@ python cli.py dashboard
 
 ---
 
-### 🎨 Interactive Dashboard
-
-Launch the beautiful Streamlit dashboard for a **zero-code** experience:
-
-```bash
-# Using CLI
-python cli.py dashboard
-
-# Or directly
-streamlit run dashboard/app.py
-```
-
-Then open **http://localhost:8501** in your browser.
-
-<div align="center">
-
-**Dashboard Features:**
-📊 Data Overview • 📈 EDA • 🔧 Preprocessing • 🤖 ML Training • 🧠 AI Insights • 📥 Export
-
-</div>
-
----
-
-### 🖥️ DataPilot Studio — the local-first workspace
+### 🖥️ DataPilot Studio — the primary interface
 
 The primary interface. One local process serves a lightweight web workspace on your own machine: no account, no cloud upload, no API key, and nothing to install beyond the project's Python dependencies.
 
@@ -612,6 +589,18 @@ Then open **http://127.0.0.1:8765**. The server binds to loopback only.
 - **The code it hands back is the code it ran.** Preprocess and Model lab export a plain-pandas (plus scikit-learn) script or notebook with no DataPilot import anywhere in it. The header records the before → after accounting the studio measured, so the export checks itself: run it and the numbers must match, or the two disagree and the studio is the one to re-examine.
 - **Nothing is described that did not happen.** The report carries a model check only when a comparison was run, and the pipeline rail on the Overview reads "Not run" or "Not tested" until each stage has actually been exercised.
 - **There is no build step.** The interface is plain HTML, CSS, and vanilla JavaScript served by Python's standard library: no npm, no bundler, no CDN.
+
+---
+
+### 🎨 Streamlit dashboard (legacy, v1)
+
+The original dashboard is still in the repo and still runs:
+
+```bash
+streamlit run dashboard/app.py
+```
+
+Then open **http://localhost:8501**. It re-implements a good part of what Studio now covers, so treat it as a v1 artifact rather than a second product — Studio is the maintained interface, and fixes land there first.
 
 ---
 
@@ -1101,7 +1090,8 @@ services:
 | Feature | Status | Version |
 |:--------|:------:|:-------:|
 | 🔮 Model Explainability | ✅ Done | v1.0 |
-| 🎨 Streamlit Dashboard | ✅ Done | v1.0 |
+| 🎨 DataPilot Studio | ✅ Done | v1.1 |
+| 🎨 Streamlit Dashboard (legacy) | ✅ Done | v1.0 |
 | 💻 CLI Interface | ✅ Done | v1.0 |
 | 🐳 Docker Support | ✅ Done | v1.0 |
 
