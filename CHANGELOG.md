@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### ✨ Added
+- **Model lab shortlist.** The comparison now scores seven algorithms against the naive baseline instead of three: logistic regression or ridge, random forest, extra trees, histogram gradient boosting, KNN, naive Bayes for classification (elastic net for regression), and XGBoost when it imports. One fixed 75/25 split, one seed, ranked by the task metric, with each fit timed.
+- **Premium surface.** A refinement layer over the Studio tokens: four-step warm neutral ramp, warm three-level shadow scale, a real weight ladder (Segoe UI has no 550), balanced heading ragging, tabular figures for data, a sticky blurred topbar, a raised active nav card, a near-black primary action, tighter focus rings, and palette-tinted selection, scrollbars and placeholders.
+
+### 🐛 Fixed
+- **Gradient boosting silently reproduced the baseline.** Histogram gradient boosting defaults to 20 samples per leaf, so any frame with fewer than 40 training rows could not split at all and predicted the constant prior — it looked like a model that had failed to learn. Leaves now allow five rows, one-hot encoding produces dense output (the estimator rejects sparse), and a regression test pins boosting above the baseline.
+
 ### 🚧 Coming Soon
 - Deep Learning integration with TensorFlow/PyTorch
 - Natural Language Query interface

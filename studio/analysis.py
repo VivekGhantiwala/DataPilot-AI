@@ -357,18 +357,73 @@ def prepare_data(df, payload=None):
     })
 
 
+def _candidate_models(task):
+    """The shortlist behind every Studio comparison.
+
+    Deliberately modest estimators with ``n_jobs=1``: this runs inside one
+    request on a laptop, so wall-clock matters more than the last decimal of
+    accuracy. XGBoost joins only when the optional dependency imports.
+    """
+    from sklearn.ensemble import (
+        ExtraTreesClassifier,
+        ExtraTreesRegressor,
+        HistGradientBoostingClassifier,
+        HistGradientBoostingRegressor,
+        RandomForestClassifier,
+        RandomForestRegressor,
+    )
+    from sklearn.linear_model import ElasticNet, LogisticRegression, Ridge
+    from sklearn.naive_bayes import GaussianNB
+    from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
+
+    if task == "classification":
+        models = [
+            ("Logistic regression", LogisticRegression(max_iter=1000, random_state=42)),
+            ("Random forest", RandomForestClassifier(n_estimators=60, max_depth=10, random_state=42, n_jobs=1)),
+            ("Extra trees", ExtraTreesClassifier(n_estimators=60, max_depth=12, random_state=42, n_jobs=1)),
+            ("Gradient boosting", HistGradientBoostingClassifier(max_iter=160, min_samples_leaf=5, random_state=42)),
+            ("KNN", KNeighborsClassifier(n_neighbors=7)),
+            ("Naive Bayes", GaussianNB()),
+        ]
+        try:
+            from xgboost import XGBClassifier
+
+            models.append(("XGBoost", XGBClassifier(
+                n_estimators=140, max_depth=4, learning_rate=0.08, subsample=0.9,
+                colsample_bytree=0.9, random_state=42, n_jobs=1,
+                tree_method="hist", eval_metric="logloss")))
+        except Exception:  # pragma: no cover - optional dependency
+            pass
+    else:
+        models = [
+            ("Ridge regression", Ridge(alpha=1, solver="lsqr")),
+            ("ElasticNet", ElasticNet(alpha=0.1, l1_ratio=0.5, max_iter=5000, random_state=42)),
+            ("Random forest", RandomForestRegressor(n_estimators=60, max_depth=10, random_state=42, n_jobs=1)),
+            ("Extra trees", ExtraTreesRegressor(n_estimators=60, max_depth=12, random_state=42, n_jobs=1)),
+            ("Gradient boosting", HistGradientBoostingRegressor(max_iter=160, min_samples_leaf=5, random_state=42)),
+            ("KNN", KNeighborsRegressor(n_neighbors=7)),
+        ]
+        try:
+            from xgboost import XGBRegressor
+
+            models.append(("XGBoost", XGBRegressor(
+                n_estimators=140, max_depth=4, learning_rate=0.08, subsample=0.9,
+                colsample_bytree=0.9, random_state=42, n_jobs=1, tree_method="hist")))
+        except Exception:  # pragma: no cover - optional dependency
+            pass
+    return models
+
+
 def compare_models(df, target, task="auto"):
     """Split before preprocessing, compare against a dummy baseline, explain on holdout."""
     from sklearn.compose import ColumnTransformer
     from sklearn.dummy import DummyClassifier, DummyRegressor
-    from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
     from sklearn.impute import SimpleImputer
     from sklearn.inspection import permutation_importance
-    from sklearn.linear_model import LogisticRegression, Ridge
     from sklearn.metrics import accuracy_score, mean_absolute_error, r2_score, f1_score
     from sklearn.model_selection import train_test_split
     from sklearn.pipeline import Pipeline
-    from sklearn.preprocessing import OneHotEncoder, StandardScaler
+    from sklearn.preprocessing import LabelEncoder, OneHotEncoder, StandardScaler
 
     if target not in df.columns:
         raise ValueError("Choose a target column from your dataset.")
@@ -386,6 +441,9 @@ def compare_models(df, target, task="auto"):
         y = y.astype(str)
         if y.nunique() > 30 or y.value_counts().min() < 2:
             raise ValueError("Classification needs 2–30 classes with at least two observations in each class.")
+        # XGBoost's sklearn wrapper wants contiguous integer labels; encode once
+        # here so every candidate sees the same target representation.
+        y = pd.Series(LabelEncoder().fit_transform(y), index=y.index, name=y.name)
     excluded = [c for c in data if data[c].isna().all() or data[c].nunique() <= 1 or
                 (not pd.api.types.is_numeric_dtype(data[c]) and data[c].nunique() > 40)]
     X = data.drop(columns=excluded)
@@ -400,15 +458,11 @@ def compare_models(df, target, task="auto"):
     preprocessing = ColumnTransformer([
         ("numeric", Pipeline([("impute", SimpleImputer(strategy="median")), ("scale", StandardScaler())]), nums),
         ("category", Pipeline([("impute", SimpleImputer(strategy="most_frequent")),
-                               ("encode", OneHotEncoder(handle_unknown="ignore"))]), cats),
+                               # Dense output: HistGradientBoosting rejects sparse input.
+                               ("encode", OneHotEncoder(handle_unknown="ignore", sparse_output=False))]), cats),
     ])
-    candidates = [
-        ("Baseline", DummyClassifier(strategy="most_frequent") if task == "classification" else DummyRegressor()),
-        ("Logistic regression" if task == "classification" else "Ridge regression",
-         LogisticRegression(max_iter=1000, random_state=42) if task == "classification" else Ridge(alpha=1, solver="lsqr")),
-        ("Random forest", RandomForestClassifier(n_estimators=60, max_depth=10, random_state=42, n_jobs=1)
-         if task == "classification" else RandomForestRegressor(n_estimators=60, max_depth=10, random_state=42, n_jobs=1)),
-    ]
+    candidates = [("Baseline", DummyClassifier(strategy="most_frequent") if task == "classification" else DummyRegressor())]
+    candidates.extend(_candidate_models(task))
     results, pipelines = [], {}
     for name, estimator in candidates:
         from sklearn.base import clone

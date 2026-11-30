@@ -362,7 +362,7 @@ function pipelineRail(p) {
     step('02', 'Prepare', prepared ? int(prepared.after.rows) + ' rows after the pass' : 'Duplicates, gaps, outliers',
       prepared ? 'Done' : 'Not run', !!prepared, 'preprocess') +
     step('03', 'Model', winner ? winner.name + ' · ' + modelled.metric + ' ' + winner.score.toFixed(3)
-      : 'Three candidates against a baseline', modelled ? 'Done' : 'Not tested', !!modelled, 'models') +
+      : 'A shortlist against a baseline', modelled ? 'Done' : 'Not tested', !!modelled, 'models') +
     step('04', 'Report', 'Print it, or take the code with it', 'Ready', true, 'reports') +
     '</ol>';
 }
@@ -491,7 +491,7 @@ function modelsPage(p) {
   if (!state.model) {
     body = '<div class="card"><div class="model-placeholder"><div class="model-placeholder-art">' + icon('models') + '</div>' +
       '<h3>Nothing tested yet<span class="accent">.</span></h3>' +
-      '<p>Choose a target and run the comparison. You will get three candidates, a naive baseline, and the features each result leaned on.</p>' +
+      '<p>Choose a target and run the comparison. You will get a shortlist of algorithms scored against a naive baseline, and the features each result leaned on.</p>' +
       '</div></div>';
   } else {
     const m = state.model;
@@ -535,7 +535,7 @@ function modelsPage(p) {
   }
 
   return '<div class="view-intro"><h2>Model lab</h2>' +
-    '<p>Three candidates against a naive baseline. If a model cannot beat the baseline, the interface will say so.</p></div>' +
+    '<p>A shortlist of standard algorithms against a naive baseline. If a model cannot beat the baseline, the interface will say so.</p></div>' +
     '<div class="model-grid">' + config + body + '</div>';
 }
 
