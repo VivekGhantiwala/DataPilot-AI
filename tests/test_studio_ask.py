@@ -1,0 +1,165 @@
+"""The Ask tab must speak both transports and run model code in a child process."""
+
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+import pandas as pd
+import pytest
+
+from studio import ask, llm
+
+
+@pytest.fixture(autouse=True)
+def clean_env(monkeypatch):
+    for name in ("GEMINI_API_KEY", "OPENAI_API_KEY", "DATAPILOT_LLM_PROVIDER",
+                 "DATAPILOT_LLM_BASE_URL", "DATAPILOT_LLM_MODEL"):
+        monkeypatch.delenv(name, raising=False)
+
+
+class _Handler(BaseHTTPRequestHandler):
+    """A stand-in for either provider, answering in whichever shape was called."""
+
+    reply = "result = df['amount'].mean()"
+    last_body = None
+    last_headers = None
+    last_path = ""
+
+    def do_POST(self):  # noqa: N802 - http.server's spelling
+        length = int(self.headers.get("Content-Length", 0))
+        type(self).last_body = json.loads(self.rfile.read(length) or b"{}")
+        type(self).last_headers = dict(self.headers)
+        type(self).last_path = self.path
+        if self.path.endswith(":generateContent"):
+            payload = {"candidates": [{"content": {"parts": [{"text": type(self).reply}]}}]}
+        else:
+            payload = {"choices": [{"message": {"content": type(self).reply}}]}
+        raw = json.dumps(payload).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def log_message(self, *args):
+        pass
+
+
+@pytest.fixture
+def endpoint():
+    server = HTTPServer(("127.0.0.1", 0), _Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_address[1]}"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@pytest.fixture
+def frame():
+    return pd.DataFrame({"group": ["a", "a", "b"], "amount": [1.0, 2.0, 3.0]})
+
+
+def test_status_is_honest_when_nothing_is_configured():
+    state = llm.status()
+    assert state["configured"] is False
+    assert state["provider"] is None
+    assert "GEMINI_API_KEY" in state["reason"]
+
+
+def test_one_key_is_enough_to_pick_a_provider(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    state = llm.status()
+    assert state["configured"] is True
+    assert state["provider"] == "gemini"
+    assert state["model"] == "gemini-2.5-flash"
+    assert "key" not in state
+
+
+def test_an_openai_compatible_base_needs_no_key(monkeypatch):
+    monkeypatch.setenv("DATAPILOT_LLM_BASE_URL", "http://127.0.0.1:9/v1")
+    state = llm.status()
+    assert state["configured"] is True
+    assert state["provider"] == "openai"
+
+
+def test_gemini_transport_asks_generate_content(endpoint, monkeypatch):
+    monkeypatch.setenv("DATAPILOT_LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-test")
+    monkeypatch.setenv("DATAPILOT_LLM_BASE_URL", endpoint)
+    _Handler.reply = "```python\nresult = df['amount'].mean()\n```"
+    code = llm.generate_code("What is the mean amount?", "amount (float64)")
+    assert code == "result = df['amount'].mean()"
+    assert _Handler.last_headers["X-Goog-Api-Key"] == "gemini-test"
+    assert _Handler.last_path.endswith(":generateContent")
+    assert "What is the mean amount?" in _Handler.last_body["contents"][0]["parts"][0]["text"]
+
+
+def test_openai_transport_sends_the_system_prompt(endpoint, monkeypatch):
+    monkeypatch.setenv("DATAPILOT_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    monkeypatch.setenv("DATAPILOT_LLM_BASE_URL", endpoint)
+    _Handler.reply = "result = len(df)"
+    code = llm.generate_code("How many rows?", "group (object)")
+    assert code == "result = len(df)"
+    assert _Handler.last_headers["Authorization"] == "Bearer sk-test"
+    assert _Handler.last_body["messages"][0]["content"] == llm.SYSTEM
+    assert "How many rows?" in _Handler.last_body["messages"][1]["content"]
+
+
+def test_extract_code_keeps_only_the_fence():
+    text = "Sure. Here you go:\n\n```python\nresult = df.shape[0]\n```\n"
+    assert llm.extract_code(text) == "result = df.shape[0]"
+
+
+def test_extract_code_rejects_prose():
+    with pytest.raises(llm.LLMError):
+        llm.extract_code("I would group by category and count the rows.")
+
+
+def test_the_child_process_returns_a_number(frame):
+    result = ask.run_code(frame, "result = df['amount'].mean()")
+    assert result["answer"]["kind"] == "number"
+    assert result["answer"]["value"] == 2.0
+
+
+def test_the_child_process_returns_a_table(frame):
+    result = ask.run_code(frame, "result = df.groupby('group')['amount'].sum().reset_index()")
+    assert result["answer"]["kind"] == "table"
+    assert result["answer"]["columns"] == ["group", "amount"]
+    assert result["answer"]["rows"] == [["a", 3.0], ["b", 3.0]]
+
+
+def test_the_child_process_draws_a_chart(frame):
+    result = ask.run_code(frame, "fig, ax = plt.subplots()\nax.bar(df['group'], df['amount'])\nresult = 'bar chart'")
+    assert result["answer"]["kind"] == "text"
+    assert result["chart"].startswith("data:image/png;base64,")
+
+
+def test_the_child_process_blocks_imports(frame):
+    result = ask.run_code(frame, "import os\nresult = os.getcwd()")
+    assert result["answer"]["kind"] == "error"
+    assert "ImportError" in result["answer"]["message"]
+
+
+def test_a_blank_question_is_refused(frame):
+    with pytest.raises(ValueError):
+        ask.ask(frame, "   ")
+
+
+def test_ask_says_so_when_no_provider_is_configured(frame):
+    with pytest.raises(llm.LLMUnavailable):
+        ask.ask(frame, "How many rows?")
+
+
+def test_ask_runs_end_to_end_without_a_network(frame, monkeypatch):
+    monkeypatch.setenv("DATAPILOT_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    monkeypatch.setattr(llm, "generate_code", lambda question, schema: "result = len(df)")
+    result = ask.ask(frame, "How many rows are there?")
+    assert result["answer"] == {"kind": "number", "value": 3.0}
+    assert result["provider"] == "openai"
+    assert result["code"] == "result = len(df)"
+    assert result["chart"] is None

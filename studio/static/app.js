@@ -22,6 +22,7 @@ const ICONS = {
   sparkles: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
   models: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5l3 8M16 7.5l-3 8"/>',
   target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+  ask: '<path d="M4 4h16v11H9l-5 4z"/><path d="M8 8h8M8 11.4h5"/>',
   report: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
   shield: '<path d="M12 3l7 3v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6z"/><path d="M9.2 12.2l2 2 3.6-3.9"/>',
   'arrow-up': '<path d="M12 19V5M6 11l6-6 6 6"/>',
@@ -127,6 +128,11 @@ const PAGE_META = {
     title: 'Ask the model<br class="mobile-break"> a what-if<span class="accent">.</span>',
     description: 'One row, only the columns that matter, and the answer the trained pipeline gives.'
   },
+  ask: {
+    crumb: 'Ask',
+    title: 'Ask the data,<br class="mobile-break"> in plain words<span class="accent">.</span>',
+    description: 'A language model writes the pandas. This machine runs it, and you can read every line.'
+  },
   reports: {
     crumb: 'Reports',
     title: 'Take the reading<br class="mobile-break"> with you<span class="accent">.</span>',
@@ -153,6 +159,11 @@ const state = {
   preprocessScale: false,
   exportBusy: false,
   textSize: 'default',
+  ask: [],
+  askBusy: false,
+  askDraft: '',
+  llm: null,
+  llmChecked: false,
   loadToken: 0
 };
 
@@ -1035,6 +1046,149 @@ function downloadPreprocess() {
   toast('Downloaded the cleaned copy (' + int(r.after.rows) + ' rows).');
 }
 
+/* -------------------------------------------------------------------- ask */
+
+async function ensureLlm() {
+  if (state.llmChecked) return;
+  state.llmChecked = true;
+  try {
+    state.llm = await api('/api/llm');
+  } catch (err) {
+    state.llm = { configured: false, reason: err.message };
+  }
+  if (state.page === 'ask') render();
+}
+
+const askNum = (n) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 }).format(Number(n));
+
+function askSuggestions(p) {
+  const numeric = (p.columns || []).filter((c) => c.type === 'number').map((c) => c.name);
+  const categories = (p.columns || [])
+    .filter((c) => c.type === 'category' || c.type === 'text')
+    .map((c) => c.name);
+  const money = numeric.find((name) => /revenue|sales|price|profit|amount|income|score/i.test(name)) || numeric[0];
+  const group = categories[0];
+  const out = [];
+  if (group && money) out.push('Which ' + group + ' has the highest average ' + money + '?');
+  if (group) out.push('How many rows are there per ' + group + '?');
+  if (money) out.push('What is the distribution of ' + money + '?');
+  if (numeric.length >= 2) out.push('Which columns move with ' + numeric[0] + '?');
+  return out.slice(0, 4);
+}
+
+function askSetup(llm) {
+  const reason = llm.reason ? '<p class="ask-reason">' + esc(llm.reason) + '</p>' : '';
+  return '<section class="card ask-panel">' +
+    '<div class="ask-setup-head"><span class="ask-orbit" data-icon="ask"></span><div>' +
+    '<span class="eyebrow">ONE CONNECTION TO MAKE</span>' +
+    '<h2>No model connected yet<span class="accent">.</span></h2>' +
+    '<p>The Ask tab needs one language model. Keys live in the environment Studio is started from — never in this page.</p>' +
+    '</div></div>' + reason +
+    '<div class="ask-options">' +
+    '<div class="ask-option"><span class="ask-badge">Gemini</span><pre><code>GEMINI_API_KEY=your-key\nDATAPILOT_LLM_PROVIDER=gemini</code></pre>' +
+    '<small>Default model <code>gemini-2.5-flash</code>, override with <code>DATAPILOT_LLM_MODEL</code>.</small></div>' +
+    '<div class="ask-option"><span class="ask-badge">OpenAI-compatible</span><pre><code>OPENAI_API_KEY=your-key\nDATAPILOT_LLM_PROVIDER=openai\nDATAPILOT_LLM_BASE_URL=https://api.openai.com/v1</code></pre>' +
+    '<small>Works with OpenAI, a local router, or any chat-completions endpoint. A local router may not need a key.</small></div>' +
+    '</div>' +
+    '<p class="ask-note">Set the variables, restart Studio, then reload this page. Nothing is sent anywhere until you ask.</p>' +
+    '</section>';
+}
+
+function askTable(answer) {
+  const head = (answer.columns || []).map((name) => '<th>' + esc(name) + '</th>').join('');
+  const rows = (answer.rows || []).map((row) => '<tr>' + row.map((value) =>
+    '<td>' + (value === null || value === undefined
+      ? '<span class="ask-null">—</span>'
+      : esc(typeof value === 'number' ? askNum(value) : value)) + '</td>').join('') + '</tr>').join('');
+  const note = answer.truncated
+    ? '<p class="ask-truncated">Showing the first ' + int(answer.rowCount) + ' rows.</p>'
+    : '';
+  return '<div class="ask-table-wrap"><table class="ask-table"><thead><tr>' + head +
+    '</tr></thead><tbody>' + rows + '</tbody></table></div>' + note;
+}
+
+function askEntry(entry) {
+  const question = '<div class="ask-q"><span class="ask-q-mark">Q</span><p>' + esc(entry.q) + '</p></div>';
+  if (entry.pending) {
+    return '<article class="ask-card is-pending">' + question +
+      '<div class="ask-writing"><span class="spinner"></span>Writing the analysis and running it…</div></article>';
+  }
+  if (entry.error) {
+    return '<article class="ask-card is-failed">' + question +
+      '<p class="ask-error">' + esc(entry.error) + '</p></article>';
+  }
+  const res = entry.res || {};
+  const answer = res.answer || {};
+  let body = '';
+  if (answer.kind === 'table') body += askTable(answer);
+  else if (answer.kind === 'number') body += '<p class="ask-number">' + esc(askNum(answer.value)) + '</p>';
+  else if (answer.kind === 'error') body += '<p class="ask-error">' + esc(answer.message) + '</p>';
+  else body += '<p class="ask-text">' + esc(answer.value) + '</p>';
+  if (res.chart) body += '<img class="ask-chart" src="' + esc(res.chart) + '" alt="Chart generated for this question">';
+  const meta = '<div class="ask-meta"><span>' + esc(String(res.provider || '') + ' · ' + String(res.model || '')) +
+    '</span><span>' + esc(res.question || entry.q) + '</span></div>';
+  const code = '<details class="ask-code"><summary>pandas code</summary><pre><code>' +
+    esc(res.code) + '</code></pre></details>';
+  return '<article class="ask-card">' + question + body + meta + code + '</article>';
+}
+
+function askPage(p) {
+  ensureLlm();
+  const llm = state.llm;
+  if (!llm) {
+    return '<section class="card ask-panel"><div class="ask-checking">' +
+      '<span class="spinner"></span>Checking the model connection…</div></section>';
+  }
+  if (!llm.configured) return askSetup(llm);
+  const chips = askSuggestions(p).map((q) =>
+    '<button type="button" class="ask-chip" data-ask="' + esc(q) + '">' + esc(q) + '</button>').join('');
+  const feed = state.ask.length
+    ? '<div class="ask-feed">' + state.ask.map(askEntry).join('') + '</div>'
+    : '<p class="ask-empty">Every answer arrives with the pandas that produced it. Start with a prompt, or type your own.</p>';
+  return '<section class="card ask-panel">' +
+    '<form class="ask-form" id="ask-form" autocomplete="off">' +
+    '<div class="ask-form-head"><label class="ask-label" for="ask-input">Ask about ' +
+    esc(String(p.name || 'this dataset').replace(/\.csv$/i, '')) + '</label>' +
+    '<span class="ask-provider"><span class="small-dot"></span>' + esc(llm.provider) + ' · ' + esc(llm.model) + '</span></div>' +
+    '<div class="ask-row"><input id="ask-input" name="question" type="text" maxlength="500" ' +
+    'placeholder="e.g. Which category earns the most revenue on average?" value="' + esc(state.askDraft) + '"' +
+    (state.askBusy ? ' disabled' : '') + '>' +
+    '<button class="button primary ask-submit" id="ask-submit" type="submit"' + (state.askBusy ? ' disabled' : '') + '>' +
+    (state.askBusy ? 'Thinking…' : 'Ask') + '</button></div>' +
+    '<div class="ask-chips">' + chips + '</div>' +
+    '</form></section>' + feed;
+}
+
+async function submitAsk(event) {
+  if (event) event.preventDefault();
+  if (state.askBusy) return;
+  const input = $('#ask-input');
+  const question = (input ? input.value : state.askDraft || '').trim();
+  if (!question) {
+    if (input) input.focus();
+    return;
+  }
+  state.askDraft = '';
+  state.askBusy = true;
+  state.ask.push({ q: question, pending: true });
+  render();
+  try {
+    const res = await api('/api/ask', {
+      csv: state.csv,
+      name: state.profile ? state.profile.name : null,
+      question: question
+    });
+    state.ask[state.ask.length - 1] = { q: question, res: res };
+  } catch (err) {
+    state.ask[state.ask.length - 1] = { q: question, error: err.message };
+  } finally {
+    state.askBusy = false;
+    render();
+    const again = $('#ask-input');
+    if (again) again.focus();
+  }
+}
+
 /* ------------------------------------------------------------------ shell */
 
 const PAGE_RENDERERS = {
@@ -1044,6 +1198,7 @@ const PAGE_RENDERERS = {
   preprocess: preprocessPage,
   models: modelsPage,
   predict: predictPage,
+  ask: askPage,
   reports: reportsPage
 };
 
@@ -1131,6 +1286,19 @@ function bindPageEvents() {
   const modelDownload = $('#download-model');
   if (modelDownload) modelDownload.addEventListener('click', downloadModel);
 
+  const askForm = $('#ask-form');
+  if (askForm) askForm.addEventListener('submit', submitAsk);
+  const askInput = $('#ask-input');
+  if (askInput) askInput.addEventListener('input', () => { state.askDraft = askInput.value; });
+  $$('[data-ask]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      if (state.askBusy) return;
+      const field = $('#ask-input');
+      if (field) field.value = chip.dataset.ask;
+      submitAsk();
+    });
+  });
+
   const missingSelect = $('#preprocess-missing');
   if (missingSelect) missingSelect.addEventListener('change', () => { state.preprocessMissing = missingSelect.value; render(); });
   const outlierSelect = $('#preprocess-outliers');
@@ -1198,8 +1366,11 @@ async function loadDemo() {
     state.csv = null;
     state.profile = profile;
     state.model = null;
+    state.canvas = null;
     state.preprocess = null;
     state.preprocessOptions = null;
+    state.ask = [];
+    state.askDraft = '';
     state.previewPage = 1;
     render();
   } catch (err) {
@@ -1220,6 +1391,8 @@ async function analyze(csv, name) {
     state.model = null;
     state.preprocess = null;
     state.preprocessOptions = null;
+    state.ask = [];
+    state.askDraft = '';
     state.query = '';
     state.typeFilter = 'all';
     state.previewPage = 1;
@@ -1407,6 +1580,7 @@ const COMMANDS = [
   { label: 'Discoveries', hint: 'Page', page: 'insights' },
   { label: 'Preprocess', hint: 'Page', page: 'preprocess' },
   { label: 'Model lab', hint: 'Page', page: 'models' },
+  { label: 'Ask the data', hint: 'Page', page: 'ask' },
   { label: 'Reports', hint: 'Page', page: 'reports' },
   { label: 'Import a dataset', hint: 'Action', run: () => openDialog('import-dialog') },
   { label: 'Use the sample retail dataset', hint: 'Action', run: loadDemo },

@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### ✨ Added
+- **Ask the data in words.** A new tab turns a plain question into a pandas snippet, runs it against the loaded frame in a separate process, and shows what came back: a table, a single number, a written answer, or a chart. The code it wrote is always on screen, and the reply is capped at 200 rows and 30 columns.
+- **Two providers, one switch.** Gemini's `generateContent` and any OpenAI-compatible chat-completions endpoint both work. `DATAPILOT_LLM_PROVIDER` chooses one, `DATAPILOT_LLM_MODEL` and `DATAPILOT_LLM_BASE_URL` override the defaults, and the key stays in the environment Studio was started from — `/api/llm` reports whether a connection exists, never the key itself.
 - **Model lab shortlist.** The comparison now scores seven algorithms against the naive baseline instead of three: logistic regression or ridge, random forest, extra trees, histogram gradient boosting, KNN, naive Bayes for classification (elastic net for regression), and XGBoost when it imports. One fixed 75/25 split, one seed, ranked by the task metric, with each fit timed.
 - **Evidence, not just a ranking.** The winner now ships the confusion matrix it produced (with ROC AUC on binary targets) or its residuals with RMSE and MAE, a five-fold cross-validated score beside the single split, and its fitted pipeline kept in memory under a short token.
 - **Score a row.** The winning pipeline answers hand-entered cases: one input per feature, medians as defaults, class probabilities when the model exposes them. The same token exports the fitted pipeline as a portable `.joblib` file.
@@ -25,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   40px tall, hairline border, 6px radius, tabular figures, no spinners, the same
   focus ring; 46px and 16px text below 760px so touch and iOS are not second class.
 - **Row identifiers were trained on.** A column of unique sequential integers — or a name like `id`, `index`, `customer_id` — carries no signal, but trees split on it and nearest-neighbour models measure distance in row numbers; the scoring form also asked the user to type an ID. Such columns are now excluded from features and listed with the other unusable columns.
+- **The Ask tab offered only two suggestions.** Its prompts were drawn from columns typed `category`, but the profiler labels most string columns `text`, so the group-by questions silently disappeared. Both types now count, and text columns never come from date fields.
+- **The Ask input and its button disagreed by a pixel.** At narrow widths the field grew to 45px against the button's 44px. One padding step puts both at 44px from desktop to phone.
 
 ### 🚧 Coming Soon
 - Deep Learning integration with TensorFlow/PyTorch

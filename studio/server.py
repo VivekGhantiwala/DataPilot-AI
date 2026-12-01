@@ -9,12 +9,15 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from studio.analysis import compare_models, load_data, model_bytes, predict_row, prepare_data, profile
+from studio.ask import ask as ask_question
 from studio.export_code import export as export_code
+from studio.llm import LLMError, LLMUnavailable, status as llm_status
 
 STATIC = Path(__file__).parent / "static"
 MAX_BODY = 12 * 1024 * 1024
 MODEL_LOCK = threading.Lock()
 PREPROCESS_LOCK = threading.Lock()
+ASK_LOCK = threading.Lock()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -36,6 +39,9 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/api/health":
             return self.reply(200, {"status": "ok"})
+        if path == "/api/llm":
+            # Configuration health only: the key itself never leaves the server.
+            return self.reply(200, llm_status())
         if path == "/api/demo":
             try:
                 return self.reply(200, profile(load_data({})))
@@ -59,7 +65,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urlparse(self.path).path
         if path not in ("/api/analyze", "/api/models", "/api/preprocess", "/api/export",
-                        "/api/predict", "/api/model"):
+                        "/api/predict", "/api/model", "/api/ask"):
             return self.reply(404, {"error": "Endpoint not found."})
         # No cross-origin API access to a user's local analysis process.
         origin = self.headers.get("Origin")
@@ -81,7 +87,18 @@ class Handler(BaseHTTPRequestHandler):
                 body = model_bytes(payload.get("modelId"))
                 return self.reply(200, body, "application/octet-stream", "datapilot-model.joblib")
             df = load_data(payload)
-            if path == "/api/models":
+            if path == "/api/ask":
+                if not ASK_LOCK.acquire(blocking=False):
+                    return self.reply(429, {"error": "An answer is already being written. Give it a moment."})
+                try:
+                    result = ask_question(df, payload.get("question"))
+                except LLMUnavailable as exc:
+                    return self.reply(503, {"error": str(exc)})
+                except LLMError as exc:
+                    return self.reply(502, {"error": str(exc)})
+                finally:
+                    ASK_LOCK.release()
+            elif path == "/api/models":
                 if not MODEL_LOCK.acquire(blocking=False):
                     return self.reply(429, {"error": "A model comparison is already running. Try again shortly."})
                 try:
