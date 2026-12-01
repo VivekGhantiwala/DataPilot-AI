@@ -157,9 +157,50 @@ def test_ask_says_so_when_no_provider_is_configured(frame):
 def test_ask_runs_end_to_end_without_a_network(frame, monkeypatch):
     monkeypatch.setenv("DATAPILOT_LLM_PROVIDER", "openai")
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
-    monkeypatch.setattr(llm, "generate_code", lambda question, schema: "result = len(df)")
+    monkeypatch.setattr(llm, "generate_code", lambda question, schema, repair=None: "result = len(df)")
     result = ask.ask(frame, "How many rows are there?")
     assert result["answer"] == {"kind": "number", "value": 3.0}
     assert result["provider"] == "openai"
     assert result["code"] == "result = len(df)"
     assert result["chart"] is None
+    assert result["repaired"] is False
+
+
+def test_the_repair_prompt_carries_the_failure():
+    text = llm.build_prompt("How many rows?", "amount (float64)",
+                            repair={"code": "result = df['gone'].mean()", "error": "KeyError: 'gone'"})
+    assert "How many rows?" in text
+    assert "result = df['gone'].mean()" in text
+    assert "KeyError: 'gone'" in text
+
+
+def test_a_broken_first_attempt_is_retried_once(frame, monkeypatch):
+    monkeypatch.setenv("DATAPILOT_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    calls = []
+
+    def fake(question, schema, repair=None):
+        calls.append(repair)
+        return "result = len(df)" if repair else "result = df['gone'].mean()"
+
+    monkeypatch.setattr(llm, "generate_code", fake)
+    result = ask.ask(frame, "How many rows are there?")
+    assert len(calls) == 2
+    assert calls[0] is None
+    assert "gone" in calls[1]["code"]
+    assert "KeyError" in calls[1]["error"]
+    assert result["repaired"] is True
+    assert result["answer"] == {"kind": "number", "value": 3.0}
+
+
+def test_a_second_failure_is_shown_not_hidden(frame, monkeypatch):
+    monkeypatch.setenv("DATAPILOT_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    replies = iter(["result = df['first'].mean()", "result = df['second'].mean()"])
+
+    monkeypatch.setattr(llm, "generate_code", lambda question, schema, repair=None: next(replies))
+    result = ask.ask(frame, "How many rows are there?")
+    assert result["repaired"] is False
+    assert result["answer"]["kind"] == "error"
+    assert "second" in result["answer"]["message"]
+    assert result["code"] == "result = df['second'].mean()"

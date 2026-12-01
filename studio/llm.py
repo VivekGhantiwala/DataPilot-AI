@@ -22,21 +22,30 @@ TIMEOUT = 60
 
 SYSTEM = (
     "You are the analysis engine inside DataPilot Studio, a local data workspace.\n"
-    "Write one Python snippet that answers the user's question about a pandas "
-    "DataFrame named df.\n"
-    "Rules:\n"
-    "1. Use only pandas (as pd), numpy (as np) and matplotlib.pyplot (as plt). "
-    "Imports are blocked.\n"
-    "2. Assign the final answer to a variable named result. It may be a "
-    "DataFrame, a Series, a number or a string.\n"
-    "3. If a chart is the best answer, draw it with plt and assign the figure "
-    "to fig. Add a title and axis labels.\n"
-    "4. Do not read files, call the network, read environment variables, or "
-    "use input/print.\n"
-    "5. Handle missing values and dtypes defensively; columns may contain NaNs.\n"
-    "6. Answer the question directly: group, aggregate, filter or correlate as "
-    "needed.\n"
-    "7. Return ONLY the code. No markdown fences, no explanations."
+    "Write one short Python snippet that answers the question about a pandas "
+    "DataFrame named df. Use only columns that appear in the dataset section, "
+    "spelled exactly as written there.\n"
+    "Contract:\n"
+    "1. Assign the answer to `result`: a DataFrame or Series when more than one "
+    "row is the answer; a plain number for a count, total or average; a short "
+    "sentence only when the finding is a judgement.\n"
+    "2. When a chart is the better answer, draw it with plt and assign the "
+    "figure to `fig`; title it and label both axes.\n"
+    "3. Only pandas (pd), numpy (np) and matplotlib.pyplot (plt) exist. Imports "
+    "are blocked, as are files, network, environment reads, print and input.\n"
+    "4. Drop or fill missing values before arithmetic, and cast before sorting.\n"
+    "5. Six lines or fewer. No comments, no markdown fences, no explanation.\n\n"
+    "Example — how many rows?\n"
+    "result = len(df)\n\n"
+    "Example — average of amount per group, largest first?\n"
+    "result = (df.groupby('group')['amount'].mean().round(1)"
+    ".reset_index().sort_values('amount', ascending=False))\n\n"
+    "Example — distribution of amount?\n"
+    "fig, ax = plt.subplots(figsize=(6, 3.5))\n"
+    "ax.hist(df['amount'].dropna(), bins=20, color='#dd5a34')\n"
+    "ax.set_title('Amount distribution')\n"
+    "ax.set_xlabel('amount')\n"
+    "result = 'Amounts are spread as the histogram shows.'"
 )
 
 
@@ -97,16 +106,22 @@ def status():
     return {"configured": True, "provider": cfg["provider"], "model": cfg["model"], "reason": None}
 
 
-def build_prompt(question, schema_text):
-    return SYSTEM + "\n\nDataset:\n" + schema_text + "\n\nQuestion: " + question
+def build_prompt(question, schema_text, repair=None):
+    """The user turn: the dataset, the question, and any failure to correct."""
+    prompt = "Dataset:\n" + schema_text + "\n\nQuestion: " + question
+    if repair:
+        prompt += ("\n\nA previous attempt failed.\nCode:\n" + repair["code"] +
+                   "\nError: " + repair["error"] +
+                   "\nReturn corrected code only, under the same contract.")
+    return prompt
 
 
-def generate_code(question, schema_text):
+def generate_code(question, schema_text, repair=None):
     """Ask the configured endpoint for one pandas snippet and return clean code."""
     cfg = settings()
     if not cfg["provider"]:
         raise LLMUnavailable(status()["reason"])
-    prompt = build_prompt(question, schema_text)
+    prompt = build_prompt(question, schema_text, repair)
     if cfg["provider"] == "gemini":
         text = _gemini(cfg, prompt)
     else:
@@ -118,7 +133,7 @@ def _gemini(cfg, prompt):
     url = f"{cfg['base']}/models/{cfg['model']}:generateContent"
     headers = {"Content-Type": "application/json", "X-Goog-Api-Key": cfg["key"]}
     body = {
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "contents": [{"role": "user", "parts": [{"text": SYSTEM + "\n\n" + prompt}]}],
         "generationConfig": {"temperature": 0},
     }
     data = _post_json(url, body, headers)

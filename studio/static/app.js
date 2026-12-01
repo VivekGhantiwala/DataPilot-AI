@@ -1110,11 +1110,12 @@ function askTable(answer) {
 function askEntry(entry) {
   const question = '<div class="ask-q"><span class="ask-q-mark">Q</span><p>' + esc(entry.q) + '</p></div>';
   if (entry.pending) {
-    return '<article class="ask-card is-pending">' + question +
+    return '<article class="ask-card is-pending" aria-busy="true">' + question +
       '<div class="ask-writing"><span class="spinner"></span>Writing the analysis and running it…</div></article>';
   }
   if (entry.error) {
     return '<article class="ask-card is-failed">' + question +
+      '<p class="ask-error-head">The request did not finish<span class="accent">.</span></p>' +
       '<p class="ask-error">' + esc(entry.error) + '</p></article>';
   }
   const res = entry.res || {};
@@ -1122,13 +1123,18 @@ function askEntry(entry) {
   let body = '';
   if (answer.kind === 'table') body += askTable(answer);
   else if (answer.kind === 'number') body += '<p class="ask-number">' + esc(askNum(answer.value)) + '</p>';
-  else if (answer.kind === 'error') body += '<p class="ask-error">' + esc(answer.message) + '</p>';
+  else if (answer.kind === 'error') body +=
+    '<p class="ask-error-head">The code it wrote did not run<span class="accent">.</span></p>' +
+    '<p class="ask-error">' + esc(answer.message) + '</p>';
   else body += '<p class="ask-text">' + esc(answer.value) + '</p>';
   if (res.chart) body += '<img class="ask-chart" src="' + esc(res.chart) + '" alt="Chart generated for this question">';
-  const meta = '<div class="ask-meta"><span>' + esc(String(res.provider || '') + ' · ' + String(res.model || '')) +
+  const fixed = res.repaired ? '<span class="ask-fixed">second attempt</span>' : '';
+  const meta = '<div class="ask-meta"><span>' + esc(String(res.provider || '') + ' · ' + String(res.model || '')) + fixed +
     '</span><span>' + esc(res.question || entry.q) + '</span></div>';
-  const code = '<details class="ask-code"><summary>pandas code</summary><pre><code>' +
-    esc(res.code) + '</code></pre></details>';
+  const code = '<details class="ask-code"><summary>pandas code</summary>' +
+    '<div class="ask-code-body"><div class="ask-code-bar"><span>python</span>' +
+    '<button type="button" class="ask-copy" data-copy>Copy</button></div>' +
+    '<pre><code>' + esc(res.code) + '</code></pre></div></details>';
   return '<article class="ask-card">' + question + body + meta + code + '</article>';
 }
 
@@ -1143,7 +1149,7 @@ function askPage(p) {
   const chips = askSuggestions(p).map((q) =>
     '<button type="button" class="ask-chip" data-ask="' + esc(q) + '">' + esc(q) + '</button>').join('');
   const feed = state.ask.length
-    ? '<div class="ask-feed">' + state.ask.map(askEntry).join('') + '</div>'
+    ? '<div class="ask-feed" aria-live="polite" aria-relevant="additions text">' + state.ask.map(askEntry).join('') + '</div>'
     : '<p class="ask-empty">Every answer arrives with the pandas that produced it. Start with a prompt, or type your own.</p>';
   return '<section class="card ask-panel">' +
     '<form class="ask-form" id="ask-form" autocomplete="off">' +
@@ -1296,6 +1302,19 @@ function bindPageEvents() {
       const field = $('#ask-input');
       if (field) field.value = chip.dataset.ask;
       submitAsk();
+    });
+  });
+  $$('[data-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const code = btn.parentElement.querySelector('code');
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+      } catch (err) {
+        toast('The browser blocked the clipboard.');
+      }
     });
   });
 

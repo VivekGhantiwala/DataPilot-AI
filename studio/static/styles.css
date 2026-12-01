@@ -254,6 +254,15 @@ dialog::backdrop{background:rgba(26,24,21,.45);backdrop-filter:blur(6px) saturat
 .ask-code summary:hover{color:var(--accent-dark)}
 .ask-code pre{margin:9px 0 0;background:#252a29;color:#e9e7dd;border-radius:var(--radius-sm);padding:14px 16px;overflow:auto;font-family:var(--mono);font-size:var(--fs-13);line-height:1.65;max-height:340px}
 .ask-code code{font-family:inherit;white-space:pre}
+.ask-code-body{position:relative}
+.ask-code-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px;padding:5px 8px 5px 14px;background:#1d2221;border-radius:var(--radius-sm) var(--radius-sm) 0 0}
+.ask-code-bar span{font-family:var(--mono);font-size:var(--fs-13);color:#98a19d;letter-spacing:.02em}
+.ask-code-body pre{margin:0;border-top-left-radius:0;border-top-right-radius:0}
+.ask-copy{padding:3px 11px;border-radius:999px;border:1px solid rgba(233,231,221,.28);background:transparent;color:#e9e7dd;font-family:var(--mono);font-size:var(--fs-13);cursor:pointer;line-height:1.6;transition:background .15s,border-color .15s}
+.ask-copy:hover{background:rgba(233,231,221,.12);border-color:rgba(233,231,221,.5)}
+.ask-copy:focus-visible{outline:2px solid #e9e7dd;outline-offset:2px}
+.ask-error-head{margin:0 0 6px;font-size:var(--fs-14);font-weight:600;color:var(--ink)}
+.ask-fixed{margin-left:8px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);font-size:var(--fs-12,12px);color:var(--muted)}
 .ask-empty{margin:16px 0 0;font-size:var(--fs-14);color:var(--muted);line-height:1.7}
 .ask-checking{display:flex;align-items:center;gap:11px;color:var(--muted);font-size:var(--fs-14);padding:6px 0}
 .ask-checking .spinner{width:18px;height:18px}

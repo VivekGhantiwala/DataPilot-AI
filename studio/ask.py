@@ -52,8 +52,22 @@ def ask(df, question):
     state = llm.status()
     if not state["configured"]:
         raise llm.LLMUnavailable(state["reason"])
-    code = llm.generate_code(question, schema_summary(df))
+    schema = schema_summary(df)
+    code = llm.generate_code(question, schema)
     result = run_code(df, code)
+    repaired = False
+    if _can_repair(result):
+        try:
+            second = llm.generate_code(question, schema, repair={
+                "code": code,
+                "error": result["answer"].get("message", "the code failed"),
+            })
+        except llm.LLMError:
+            second = ""
+        if second and second != code:
+            retry = run_code(df, second)
+            code, result = second, retry
+            repaired = not _failed(retry)
     return {
         "question": question,
         "code": code,
@@ -61,7 +75,17 @@ def ask(df, question):
         "model": state["model"],
         "answer": result["answer"],
         "chart": result.get("chart"),
+        "repaired": repaired,
     }
+
+
+def _failed(result):
+    return (result.get("answer") or {}).get("kind") == "error"
+
+
+def _can_repair(result):
+    message = (result.get("answer") or {}).get("message", "")
+    return _failed(result) and "took longer" not in message
 
 
 def run_code(df, code):
