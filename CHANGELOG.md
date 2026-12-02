@@ -38,6 +38,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Row identifiers were trained on.** A column of unique sequential integers — or a name like `id`, `index`, `customer_id` — carries no signal, but trees split on it and nearest-neighbour models measure distance in row numbers; the scoring form also asked the user to type an ID. Such columns are now excluded from features and listed with the other unusable columns.
 - **The Ask tab offered only two suggestions.** Its prompts were drawn from columns typed `category`, but the profiler labels most string columns `text`, so the group-by questions silently disappeared. Both types now count, and text columns never come from date fields.
 - **The Ask input and its button disagreed by a pixel.** At narrow widths the field grew to 45px against the button's 44px. One padding step puts both at 44px from desktop to phone.
+- **Every snippet failed on Windows.** The child process runs with a stripped environment and no `HOME`, so matplotlib's fallback to `Path.home()` raised `RuntimeError: Could not determine home directory` before any snippet ran. `MPLCONFIGDIR` now points into the request's throwaway folder rather than widening the environment, which would leak the server's secrets.
+
+### Security
+- **File verbs are refused in model-written snippets.** `open` was withheld, but pandas hands the snippet `pd`, so `pd.read_pickle(path)` was remote code execution and `df.to_csv(path)` wrote anywhere the server could. Every `read_*` and `to_*` attribute is now blocked behind a fail-closed prefix rule with an allowlist for in-memory conversions, plus the save and load verbs on numpy and matplotlib. An unknown file verb added in a future pandas release is blocked by default.
+- **The snippet process no longer inherits the server's environment.** It receives only `PATH`, `SYSTEMROOT`, `TEMP` and `TMP`.
+
+### Documentation
+- **The docs were rewritten in plain prose.** The README dropped its animated badges, emoji headers and progress bars while keeping every factual claim; the roadmap dates that were guesses are gone. CONTRIBUTING, the changelog headers, the issue and PR templates, and PRODUCT.md were cleaned up the same way.
+- **Three factual errors corrected.** The documented line length was 100 but the tooling sets 120; the clone URL in CONTRIBUTING named the wrong repository; and the 1.0.0 changelog table carried the wrong year.
+- **Emoji decoration was stripped from user-facing output** across `src/` and `cli.py`, along with inflated wording in docstrings.
+- **Eight screenshots of the running Studio** are embedded in the README under a Screens section.
+- **The package version was stale at 1.0.0** in both `pyproject.toml` and `setup.py` while 1.1.0 had already been tagged, so a fresh install reported the wrong version. Both now read 1.2.0.
 
 ### Coming Soon
 - Deep Learning integration with TensorFlow/PyTorch

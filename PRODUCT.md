@@ -56,7 +56,7 @@ Undecided or incomplete — recorded as gaps, not decisions:
 
 - **Studio is invisible to the rest of the repository.** Nothing outside `studio/` references it: no README section, no `cli.py` command, no `pyproject.toml` packaging or entry point, no CHANGELOG entry. Given Studio is the canonical surface, this is a known gap with no decision attached yet.
 - **Streamlit is still a declared core dependency** (`pyproject.toml`, `requirements.txt`) even though its dashboard is now legacy. Whether it stays a required install is undecided.
-- **Version identity is inconsistent.** The package is `1.0.0`, Studio's interface reports `v2.0`, and the CHANGELOG's newest entry is `1.0.0` dated 2024-12-02. No version decision has been made for Studio.
+- **Version identity is inconsistent.** The package reports `1.2.0`, while Studio's interface reports `v2.0` in its sidebar. No version decision has been made for Studio.
 - **The README roadmap is aspirational, not committed.** Its v1.1.0 and v2.0.0 items (deep learning integration, natural-language query interface, cloud deployment templates, real-time streaming, feature store integration, MLOps pipeline, model monitoring, A/B testing framework) carry no confirmed timeline. **Cloud deployment templates directly contradict the local-first positioning** and must not be built without an explicit decision that reverses the core claim.
 - **Overlap between the two surfaces is unresolved.** Studio's profiling and model comparison overlap the Streamlit dashboard's tabs. No decision has been made about reconciling, deduplicating, or retiring either set.
 
