@@ -5,6 +5,13 @@ the process that runs the code. Parse first and walk the tree instead: string
 blocking is defeated by `getattr(__builtins__, 'ev' + 'al')`, an AST is not.
 A rejection here is a normal failure, so `studio.ask` feeds the reason back
 into its one repair attempt.
+
+File access is closed here too, not only in the worker. `open` is withheld, but
+pandas hands the snippet `pd`, and `pd.read_pickle(path)` is remote code
+execution while `df.to_csv(path)` writes anywhere the server can. Every file
+verb on pandas, numpy and matplotlib is refused by attribute name. The rule is
+fail-closed: an unknown `read_*` or `to_*` is blocked, and only a short
+allowlist of in-memory conversions gets through.
 """
 
 import ast
@@ -25,9 +32,39 @@ BLOCKED_ROOTS = frozenset({
     "shutil", "importlib", "builtins", "ctypes", "pickle",
 })
 
+# Attribute prefixes that touch the filesystem. Anything starting with one of
+# these is refused unless allowlisted below, so a file verb added in a newer
+# pandas is blocked by default rather than silently allowed.
+BLOCKED_PREFIXES = ("read_", "to_")
+
+# The `to_*` conversions that stay in memory and are what an answer needs.
+SAFE_TO = frozenset({
+    "to_dict", "to_numpy", "to_list", "to_frame", "to_string", "to_datetime",
+    "to_timedelta", "to_period", "to_timestamp", "to_numeric", "to_records",
+})
+
+# Verbs that are not `read_`/`to_` shaped but still hit the disk.
+BLOCKED_ATTRS = frozenset({
+    "savefig", "save", "savetxt", "savez", "savez_compressed", "load",
+    "loadtxt", "genfromtxt", "fromfile", "tofile", "memmap", "imread",
+    "io", "pickle", "hdf", "excel", "clipboard",
+})
+
 
 class CodeRejected(ValueError):
     """The snippet may not run."""
+
+
+def _check_attribute(attr):
+    """Refuse any attribute that reads or writes the filesystem."""
+    if attr in BLOCKED_ATTRS:
+        raise CodeRejected(
+            f"The snippet used {attr!r}, which reaches outside the data frame. "
+            "Read and write files through the Studio interface, not from a snippet.")
+    if attr.startswith(BLOCKED_PREFIXES) and attr not in SAFE_TO:
+        raise CodeRejected(
+            f"The snippet used {attr!r}, which reads or writes a file. "
+            "Keep the snippet to in-memory pandas and numpy.")
 
 
 def check(code):
@@ -55,6 +92,8 @@ def check(code):
             raise CodeRejected("The snippet tried to change scope.")
         if isinstance(node, ast.Attribute) and node.attr.startswith("__"):
             raise CodeRejected("The snippet reached for a private attribute.")
+        if isinstance(node, ast.Attribute):
+            _check_attribute(node.attr)
         if isinstance(node, ast.Name):
             if node.id in BLOCKED_NAMES:
                 raise CodeRejected(f"The snippet used a blocked name: {node.id}.")

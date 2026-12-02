@@ -213,15 +213,39 @@ def test_the_gate_accepts_ordinary_pandas():
 
 
 @pytest.mark.parametrize("snippet", [
+    "result = df.to_dict()",
+    "result = df['when'].to_frame()",
+    "result = pd.to_datetime(df['when'])",
+    "result = df['amount'].to_numpy().tolist()",
+    "result = df.to_string()",
+])
+def test_the_gate_keeps_in_memory_conversions(snippet):
+    codegen.check(snippet)
+
+
+@pytest.mark.parametrize("snippet", [
     "import os\nresult = os.getcwd()",
     "result = eval('1+1')",
     "result = df.__class__",
     "result = getattr(df, 'shape')",
     "from subprocess import run",
+    "result = pd.read_pickle('model.pkl')",
+    "result = pd.read_csv('secrets.csv')",
+    "df.to_csv('out.csv')\nresult = len(df)",
+    "df.to_pickle('/tmp/x')\nresult = 1",
+    "fig.savefig('chart.png')\nresult = 1",
+    "result = np.load('weights.npy')",
+    "result = pd.io.common.get_handle('x')",
 ])
 def test_the_gate_refuses_a_snippet_before_it_runs(snippet):
     with pytest.raises(codegen.CodeRejected):
         codegen.check(snippet)
+
+
+def test_the_gate_names_the_file_verb_it_refused():
+    with pytest.raises(codegen.CodeRejected) as caught:
+        codegen.check("result = pd.read_pickle('model.pkl')")
+    assert "read_pickle" in str(caught.value)
 
 
 def test_the_gate_explains_the_refusal():
