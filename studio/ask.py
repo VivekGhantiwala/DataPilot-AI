@@ -282,6 +282,12 @@ def run_code(df, code):
         env = {name: os.environ[name] for name in ("PATH", "SYSTEMROOT", "TEMP", "TMP")
                if name in os.environ}
         env["PYTHONIOENCODING"] = "utf-8"
+        # The child gets no HOME, so matplotlib's fallback to Path.home() raises
+        # on Windows. Point its cache at the throwaway folder instead of
+        # widening the environment, which would also leak the server's secrets.
+        config = Path(folder) / "mplconfig"
+        config.mkdir()
+        env["MPLCONFIGDIR"] = str(config)
         try:
             process = subprocess.run(
                 [sys.executable, "-I", "-X", "utf8", str(WORKER)],
