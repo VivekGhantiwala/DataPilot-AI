@@ -10,7 +10,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "datapilot-ai"
-version = "1.0.0"
+version = "1.2.0"
 description = "🧠 Your Intelligent Data Analysis Copilot - AutoML, Explainable AI, Time Series Forecasting"
 readme = "README.md"
 license = {text = "MIT"}

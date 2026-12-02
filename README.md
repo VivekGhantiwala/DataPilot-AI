@@ -77,6 +77,42 @@ python -m studio --port 8765
 
 Then open `http://127.0.0.1:8765`. The server binds to loopback only.
 
+### Screens
+
+All screenshots below are the running application against the bundled sample dataset, captured at 1440×900. Nothing is mocked up.
+
+**Overview** — the strongest finding, data quality, headline figures, and the pipeline rail.
+
+![DataPilot Studio overview](docs/screenshots/01-overview.png)
+
+**Data explorer** — per-column types, distinct values, and missing counts.
+
+![Data explorer](docs/screenshots/02-data-explorer.png)
+
+**Discoveries** — observations computed from statistical rules, not a language model.
+
+![Discoveries](docs/screenshots/03-discoveries.png)
+
+**Preprocess** — a cleaning pass with a before → after accounting of every row and cell.
+
+![Preprocess](docs/screenshots/04-preprocess.png)
+
+**Model lab** — seven algorithms scored against a naive baseline on one held-out split. Here XGBoost reaches R² 0.938 against a 0.000 baseline.
+
+![Model lab](docs/screenshots/05-model-lab.png)
+
+**Prediction** — score a single row against the winning pipeline.
+
+![Prediction](docs/screenshots/06-prediction.png)
+
+**Reports** — a printable reading of the dataset, plus the pipeline as code.
+
+![Reports](docs/screenshots/07-reports.png)
+
+**Ask** — plain-English questions answered by a model-written pandas snippet. This screen shows the unconfigured state, since no model key was set in the environment that produced it.
+
+![Ask](docs/screenshots/08-ask.png)
+
 | Section | What it shows |
 | --- | --- |
 | Overview | A one-scroll reading: the strongest finding, dataset shape, completeness, the primary measure over time, and segment share. |

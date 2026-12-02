@@ -14,7 +14,7 @@ with open("requirements.txt", "r", encoding="utf-8") as fh:
 
 setup(
     name="data-analysis-ai",
-    version="1.0.0",
+    version="1.2.0",
     author="Data Analysis AI Contributors",
     author_email="",
     description="A comprehensive data analysis and machine learning toolkit with AutoML, explainability, and time series forecasting",

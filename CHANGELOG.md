@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [1.2.0] - 2026-12-02
 
 ### Added
 - **Ask the data in words.** A new tab turns a plain question into a pandas snippet, runs it against the loaded frame in a separate process, and shows what came back: a table, a single number, a written answer, or a chart. The code it wrote is always on screen, and the reply is capped at 200 rows and 30 columns.
