@@ -5,6 +5,7 @@ The API key lives in this process's environment and is never sent to the
 browser. Model-written code runs in a separate process (see studio/ask.py).
 """
 
+import datetime
 import json
 import os
 import re
@@ -34,7 +35,9 @@ SYSTEM = (
     "3. Only pandas (pd), numpy (np) and matplotlib.pyplot (plt) exist. Imports "
     "are blocked, as are files, network, environment reads, print and input.\n"
     "4. Drop or fill missing values before arithmetic, and cast before sorting.\n"
-    "5. Six lines or fewer. No comments, no markdown fences, no explanation.\n\n"
+    "5. Six lines or fewer, no markdown fences, no explanation. If the question "
+    "is ambiguous, make your first line a comment that states your reading: "
+    "`# assumes: <one line>`. Otherwise write no comments.\n\n"
     "Example — how many rows?\n"
     "result = len(df)\n\n"
     "Example — average of amount per group, largest first?\n"
@@ -106,9 +109,18 @@ def status():
     return {"configured": True, "provider": cfg["provider"], "model": cfg["model"], "reason": None}
 
 
-def build_prompt(question, schema_text, repair=None):
-    """The user turn: the dataset, the question, and any failure to correct."""
-    prompt = "Dataset:\n" + schema_text + "\n\nQuestion: " + question
+def build_prompt(question, schema_text, repair=None, history=None, today=None):
+    """The user turn: the date, the dataset, earlier turns, the question, any failure."""
+    today = today or datetime.date.today().isoformat()
+    parts = [
+        f"Today is {today}. Resolve any relative date (\"last month\", "
+        "\"this year\") to an absolute range before filtering.",
+        "Dataset:\n" + schema_text,
+    ]
+    if history:
+        parts.append("Earlier turns in this conversation, oldest first:\n" + history)
+    parts.append("Question: " + question)
+    prompt = "\n\n".join(parts)
     if repair:
         prompt += ("\n\nA previous attempt failed.\nCode:\n" + repair["code"] +
                    "\nError: " + repair["error"] +
@@ -116,12 +128,12 @@ def build_prompt(question, schema_text, repair=None):
     return prompt
 
 
-def generate_code(question, schema_text, repair=None):
+def generate_code(question, schema_text, repair=None, history=None):
     """Ask the configured endpoint for one pandas snippet and return clean code."""
     cfg = settings()
     if not cfg["provider"]:
         raise LLMUnavailable(status()["reason"])
-    prompt = build_prompt(question, schema_text, repair)
+    prompt = build_prompt(question, schema_text, repair, history)
     if cfg["provider"] == "gemini":
         text = _gemini(cfg, prompt)
     else:

@@ -1107,7 +1107,7 @@ function askTable(answer) {
     '</tr></thead><tbody>' + rows + '</tbody></table></div>' + note;
 }
 
-function askEntry(entry) {
+function askEntry(entry, index) {
   const question = '<div class="ask-q"><span class="ask-q-mark">Q</span><p>' + esc(entry.q) + '</p></div>';
   if (entry.pending) {
     return '<article class="ask-card is-pending" aria-busy="true">' + question +
@@ -1124,18 +1124,67 @@ function askEntry(entry) {
   if (answer.kind === 'table') body += askTable(answer);
   else if (answer.kind === 'number') body += '<p class="ask-number">' + esc(askNum(answer.value)) + '</p>';
   else if (answer.kind === 'error') body +=
-    '<p class="ask-error-head">The code it wrote did not run<span class="accent">.</span></p>' +
+    '<p class="ask-error-head">The code did not run<span class="accent">.</span></p>' +
     '<p class="ask-error">' + esc(answer.message) + '</p>';
   else body += '<p class="ask-text">' + esc(answer.value) + '</p>';
   if (res.chart) body += '<img class="ask-chart" src="' + esc(res.chart) + '" alt="Chart generated for this question">';
+  if (res.assumption) {
+    body = '<p class="ask-reads"><span>read as</span>' + esc(res.assumption) + '</p>' + body;
+  }
   const fixed = res.repaired ? '<span class="ask-fixed">second attempt</span>' : '';
-  const meta = '<div class="ask-meta"><span>' + esc(String(res.provider || '') + ' · ' + String(res.model || '')) + fixed +
+  const edited = res.edited ? '<span class="ask-fixed">edited</span>' : '';
+  const meta = '<div class="ask-meta"><span>' + esc(String(res.provider || '') + ' · ' + String(res.model || '')) + fixed + edited +
     '</span><span>' + esc(res.question || entry.q) + '</span></div>';
+  const next = (res.suggestions || []).length
+    ? '<div class="ask-next">' + res.suggestions.map((s) =>
+      '<button type="button" class="ask-chip ask-next-chip" data-ask="' + esc(s) + '">' + esc(s) + '</button>').join('') + '</div>'
+    : '';
   const code = '<details class="ask-code"><summary>pandas code</summary>' +
     '<div class="ask-code-body"><div class="ask-code-bar"><span>python</span>' +
-    '<button type="button" class="ask-copy" data-copy>Copy</button></div>' +
-    '<pre><code>' + esc(res.code) + '</code></pre></div></details>';
-  return '<article class="ask-card">' + question + body + meta + code + '</article>';
+    '<span class="ask-code-tools"><button type="button" class="ask-copy" data-copy>Copy</button>' +
+    '<button type="button" class="ask-copy" data-edit>Edit &amp; run</button></span></div>' +
+    '<pre class="ask-pre"><code>' + esc(res.code) + '</code></pre>' +
+    '<div class="ask-editor" hidden><textarea class="ask-edit" spellcheck="false" aria-label="Edit the pandas snippet">' + esc(res.code) + '</textarea>' +
+    '<div class="ask-edit-actions"><button type="button" class="button primary" data-run>Run</button>' +
+    '<button type="button" class="button" data-cancel>Cancel</button></div></div></div></details>';
+  return '<article class="ask-card" data-card="' + index + '">' + question + body + next + meta + code + '</article>';
+}
+
+function askSummary(answer) {
+  const a = answer || {};
+  if (a.kind === 'number') return 'number ' + String(a.value);
+  if (a.kind === 'table') {
+    return 'table (' + (a.totalRows || (a.rows || []).length) + ' rows): ' + (a.columns || []).join(', ');
+  }
+  if (a.kind === 'text') return 'text: ' + String(a.value || '').slice(0, 120);
+  if (a.kind === 'error') return 'error: ' + String(a.message || '').slice(0, 120);
+  return 'answer';
+}
+
+async function runEdited(btn) {
+  const card = btn.closest('.ask-card');
+  const area = card ? card.querySelector('.ask-edit') : null;
+  const index = card ? Number(card.dataset.card) : -1;
+  const entry = state.ask[index];
+  if (!entry || !area) return;
+  btn.disabled = true;
+  btn.textContent = 'Running…';
+  try {
+    const res = await api('/api/ask/run', {
+      csv: state.csv,
+      name: state.profile ? state.profile.name : null,
+      code: area.value
+    });
+    res.question = entry.q;
+    res.edited = true;
+    state.ask[index] = { q: entry.q, res: res };
+    render();
+    toast('Ran your edit.');
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = 'Run';
+    toast(err.message);
+  }
 }
 
 function askPage(p) {
@@ -1149,7 +1198,7 @@ function askPage(p) {
   const chips = askSuggestions(p).map((q) =>
     '<button type="button" class="ask-chip" data-ask="' + esc(q) + '">' + esc(q) + '</button>').join('');
   const feed = state.ask.length
-    ? '<div class="ask-feed" aria-live="polite" aria-relevant="additions text">' + state.ask.map(askEntry).join('') + '</div>'
+    ? '<div class="ask-feed" aria-live="polite" aria-relevant="additions text">' + state.ask.map((entry, i) => askEntry(entry, i)).join('') + '</div>'
     : '<p class="ask-empty">Every answer arrives with the pandas that produced it. Start with a prompt, or type your own.</p>';
   return '<section class="card ask-panel">' +
     '<form class="ask-form" id="ask-form" autocomplete="off">' +
@@ -1179,12 +1228,17 @@ async function submitAsk(event) {
   state.ask.push({ q: question, pending: true });
   render();
   try {
+    const history = (state.askHistory || []).slice(-3);
     const res = await api('/api/ask', {
       csv: state.csv,
       name: state.profile ? state.profile.name : null,
-      question: question
+      question: question,
+      history: history
     });
     state.ask[state.ask.length - 1] = { q: question, res: res };
+    const kept = state.askHistory || (state.askHistory = []);
+    kept.push({ question: question, code: res.code, summary: askSummary(res.answer) });
+    if (kept.length > 3) kept.splice(0, kept.length - 3);
   } catch (err) {
     state.ask[state.ask.length - 1] = { q: question, error: err.message };
   } finally {
@@ -1306,7 +1360,8 @@ function bindPageEvents() {
   });
   $$('[data-copy]').forEach((btn) => {
     btn.addEventListener('click', async () => {
-      const code = btn.parentElement.querySelector('code');
+      const body = btn.closest('.ask-code-body');
+      const code = body ? body.querySelector('code') : null;
       if (!code) return;
       try {
         await navigator.clipboard.writeText(code.textContent);
@@ -1316,6 +1371,37 @@ function bindPageEvents() {
         toast('The browser blocked the clipboard.');
       }
     });
+  });
+  $$('[data-edit]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const card = btn.closest('.ask-card');
+      if (!card) return;
+      const editor = card.querySelector('.ask-editor');
+      const pre = card.querySelector('.ask-pre');
+      if (!editor || !pre) return;
+      editor.hidden = false;
+      pre.hidden = true;
+      const area = editor.querySelector('textarea');
+      if (area) {
+        area.focus();
+        area.setSelectionRange(area.value.length, area.value.length);
+      }
+    });
+  });
+  $$('[data-cancel]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const card = btn.closest('.ask-card');
+      if (!card) return;
+      const editor = card.querySelector('.ask-editor');
+      const pre = card.querySelector('.ask-pre');
+      if (editor) editor.hidden = true;
+      if (pre) pre.hidden = false;
+      const edit = card.querySelector('[data-edit]');
+      if (edit) edit.focus();
+    });
+  });
+  $$('[data-run]').forEach((btn) => {
+    btn.addEventListener('click', () => runEdited(btn));
   });
 
   const missingSelect = $('#preprocess-missing');
@@ -1389,6 +1475,7 @@ async function loadDemo() {
     state.preprocess = null;
     state.preprocessOptions = null;
     state.ask = [];
+    state.askHistory = [];
     state.askDraft = '';
     state.previewPage = 1;
     render();
@@ -1411,6 +1498,7 @@ async function analyze(csv, name) {
     state.preprocess = null;
     state.preprocessOptions = null;
     state.ask = [];
+    state.askHistory = [];
     state.askDraft = '';
     state.query = '';
     state.typeFilter = 'all';

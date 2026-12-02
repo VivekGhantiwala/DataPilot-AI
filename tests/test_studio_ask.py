@@ -1,5 +1,6 @@
 """The Ask tab must speak both transports and run model code in a child process."""
 
+import datetime
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -7,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pandas as pd
 import pytest
 
-from studio import ask, llm
+from studio import ask, codegen, llm
 
 
 @pytest.fixture(autouse=True)
@@ -157,7 +158,7 @@ def test_ask_says_so_when_no_provider_is_configured(frame):
 def test_ask_runs_end_to_end_without_a_network(frame, monkeypatch):
     monkeypatch.setenv("DATAPILOT_LLM_PROVIDER", "openai")
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
-    monkeypatch.setattr(llm, "generate_code", lambda question, schema, repair=None: "result = len(df)")
+    monkeypatch.setattr(llm, "generate_code", lambda question, schema, repair=None, history=None: "result = len(df)")
     result = ask.ask(frame, "How many rows are there?")
     assert result["answer"] == {"kind": "number", "value": 3.0}
     assert result["provider"] == "openai"
@@ -179,7 +180,7 @@ def test_a_broken_first_attempt_is_retried_once(frame, monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     calls = []
 
-    def fake(question, schema, repair=None):
+    def fake(question, schema, repair=None, history=None):
         calls.append(repair)
         return "result = len(df)" if repair else "result = df['gone'].mean()"
 
@@ -198,9 +199,94 @@ def test_a_second_failure_is_shown_not_hidden(frame, monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     replies = iter(["result = df['first'].mean()", "result = df['second'].mean()"])
 
-    monkeypatch.setattr(llm, "generate_code", lambda question, schema, repair=None: next(replies))
+    monkeypatch.setattr(llm, "generate_code", lambda question, schema, repair=None, history=None: next(replies))
     result = ask.ask(frame, "How many rows are there?")
     assert result["repaired"] is False
     assert result["answer"]["kind"] == "error"
     assert "second" in result["answer"]["message"]
     assert result["code"] == "result = df['second'].mean()"
+
+
+def test_the_gate_accepts_ordinary_pandas():
+    codegen.check("result = df.groupby('group')['amount'].mean().reset_index()")
+    codegen.check("# assumes: amount is revenue\nresult = len(df)")
+
+
+@pytest.mark.parametrize("snippet", [
+    "import os\nresult = os.getcwd()",
+    "result = eval('1+1')",
+    "result = df.__class__",
+    "result = getattr(df, 'shape')",
+    "from subprocess import run",
+])
+def test_the_gate_refuses_a_snippet_before_it_runs(snippet):
+    with pytest.raises(codegen.CodeRejected):
+        codegen.check(snippet)
+
+
+def test_the_gate_explains_the_refusal():
+    with pytest.raises(codegen.CodeRejected) as caught:
+        codegen.check("import os\nresult = 1")
+    assert "os" in str(caught.value)
+
+
+def test_a_refused_snippet_becomes_an_error_answer(frame):
+    result = ask._checked_run(frame, "import os\nresult = 1")
+    assert result["answer"]["kind"] == "error"
+    assert "os" in result["answer"]["message"]
+
+
+def test_an_edited_snippet_runs_without_the_model(frame, monkeypatch):
+    monkeypatch.setenv("DATAPILOT_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    monkeypatch.setattr(llm, "generate_code", pytest.fail)
+    result = ask.run_existing(frame, "result = df['amount'].max()")
+    assert result["answer"] == {"kind": "number", "value": 3.0}
+    assert result["question"] is None
+    assert result["repaired"] is False
+
+
+def test_an_edited_snippet_is_still_gated(frame):
+    with pytest.raises(codegen.CodeRejected):
+        ask.run_existing(frame, "import os\nresult = 1")
+
+
+def test_history_reaches_the_prompt():
+    text = llm.build_prompt(
+        "And per group?", "group (object)\namount (float64)",
+        history="1. Q: What is the total amount?\n   Code: result = df['amount'].sum()")
+    assert "Earlier turns" in text
+    assert "What is the total amount?" in text
+    assert text.index("Earlier turns") < text.index("And per group?")
+
+
+def test_the_prompt_states_todays_date():
+    text = llm.build_prompt("How many in the last month?", "amount (float64)")
+    assert "Today is " in text
+    assert datetime.date.today().isoformat() in text
+
+
+def test_history_is_bounded():
+    turns = [{"question": f"q{i}", "code": "result = 1", "summary": "number 1"} for i in range(9)]
+    text = ask.history_text(turns)
+    assert "q8" in text and "q7" in text
+    assert "q5" not in text
+
+
+def test_a_stated_assumption_is_surfaced(frame, monkeypatch):
+    monkeypatch.setenv("DATAPILOT_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    monkeypatch.setattr(
+        llm, "generate_code",
+        lambda question, schema, repair=None, history=None:
+            "# assumes: profit means revenue minus cost\nresult = len(df)")
+    result = ask.ask(frame, "How profitable is it?")
+    assert result["assumption"] == "profit means revenue minus cost"
+    assert result["code"].startswith("# assumes:")
+
+
+def test_follow_ups_fit_the_shape_of_the_answer(frame):
+    chips = ask._next_steps(frame, {"kind": "table", "columns": ["group", "amount"], "rows": []})
+    assert 1 <= len(chips) <= 3
+    assert any("group" in chip for chip in chips)
+    assert ask._next_steps(frame, {"kind": "error", "message": "boom"}) == []

@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from studio.analysis import compare_models, load_data, model_bytes, predict_row, prepare_data, profile
-from studio.ask import ask as ask_question
+from studio.ask import ask as ask_question, run_existing
 from studio.export_code import export as export_code
 from studio.llm import LLMError, LLMUnavailable, status as llm_status
 
@@ -65,7 +65,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urlparse(self.path).path
         if path not in ("/api/analyze", "/api/models", "/api/preprocess", "/api/export",
-                        "/api/predict", "/api/model", "/api/ask"):
+                        "/api/predict", "/api/model", "/api/ask", "/api/ask/run"):
             return self.reply(404, {"error": "Endpoint not found."})
         # No cross-origin API access to a user's local analysis process.
         origin = self.headers.get("Origin")
@@ -91,11 +91,18 @@ class Handler(BaseHTTPRequestHandler):
                 if not ASK_LOCK.acquire(blocking=False):
                     return self.reply(429, {"error": "An answer is already being written. Give it a moment."})
                 try:
-                    result = ask_question(df, payload.get("question"))
+                    result = ask_question(df, payload.get("question"), payload.get("history"))
                 except LLMUnavailable as exc:
                     return self.reply(503, {"error": str(exc)})
                 except LLMError as exc:
                     return self.reply(502, {"error": str(exc)})
+                finally:
+                    ASK_LOCK.release()
+            elif path == "/api/ask/run":
+                if not ASK_LOCK.acquire(blocking=False):
+                    return self.reply(429, {"error": "An answer is already being written. Give it a moment."})
+                try:
+                    result = run_existing(df, payload.get("code"))
                 finally:
                     ASK_LOCK.release()
             elif path == "/api/models":
