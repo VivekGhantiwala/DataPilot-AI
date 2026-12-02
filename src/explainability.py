@@ -86,9 +86,9 @@ class ModelExplainer:
 
         # Check available libraries
         if not SHAP_AVAILABLE:
-            print("⚠️ SHAP not installed. Install with: pip install shap")
+            print("SHAP not installed. Install with: pip install shap")
         if not LIME_AVAILABLE:
-            print("⚠️ LIME not installed. Install with: pip install lime")
+            print("LIME not installed. Install with: pip install lime")
 
     def _init_shap_explainer(self, background_samples: int = 100):
         """Initialize SHAP explainer."""
@@ -122,7 +122,7 @@ class ModelExplainer:
                     self.shap_explainer = shap.KernelExplainer(self.model.predict, background)
         except Exception as e:
             # Final fallback
-            print(f"⚠️ Using Kernel explainer (slower): {str(e)[:50]}")
+            print(f"Using Kernel explainer (slower): {str(e)[:50]}")
             self.shap_explainer = shap.KernelExplainer(self.model.predict, background)
 
     def _init_lime_explainer(self):
@@ -165,7 +165,7 @@ class ModelExplainer:
             indices = np.random.choice(len(X), max_samples, replace=False)
             X = X[indices]
 
-        print(f"🔍 Computing SHAP values for {len(X)} samples...")
+        print(f"Computing SHAP values for {len(X)} samples...")
         self.shap_values = self.shap_explainer.shap_values(X)
 
         return self.shap_values
@@ -502,7 +502,7 @@ class ModelExplainer:
 
     def generate_report(self, X: Union[pd.DataFrame, np.ndarray], output_path: Optional[str] = None) -> str:
         """
-        Generate a comprehensive explainability report.
+        Generate an explainability report.
 
         Args:
             X: Data to explain
@@ -513,7 +513,7 @@ class ModelExplainer:
         """
         report_lines = [
             "=" * 70,
-            "🔍 MODEL EXPLAINABILITY REPORT",
+            "MODEL EXPLAINABILITY REPORT",
             "=" * 70,
             "",
             f"Model Type: {type(self.model).__name__}",
@@ -555,7 +555,7 @@ class ModelExplainer:
         if output_path:
             with open(output_path, "w") as f:
                 f.write(report)
-            print(f"✅ Report saved to {output_path}")
+            print(f"Report saved to {output_path}")
 
         return report
 

@@ -29,10 +29,10 @@ def cmd_analyze(args):
     from src.ai_insights import AIInsights
     from src.eda import ExploratoryAnalysis
 
-    print(f"📊 Loading data from {args.input}...")
+    print(f"Loading data from {args.input}...")
     data = pd.read_csv(args.input)
 
-    print(f"✅ Loaded {data.shape[0]} rows, {data.shape[1]} columns\n")
+    print(f"Loaded {data.shape[0]} rows, {data.shape[1]} columns\n")
 
     # Run EDA
     eda = ExploratoryAnalysis(data)
@@ -48,14 +48,14 @@ def cmd_analyze(args):
     if args.output:
         with open(args.output, "w") as f:
             f.write(report)
-        print(f"\n✅ Report saved to {args.output}")
+        print(f"\nReport saved to {args.output}")
 
 
 def cmd_automl(args):
     """Run AutoML pipeline."""
     from src.automl import AutoML
 
-    print(f"🚀 Starting AutoML Pipeline...")
+    print(f"Starting AutoML Pipeline...")
     print(f"   Input: {args.input}")
     print(f"   Target: {args.target}\n")
 
@@ -67,7 +67,7 @@ def cmd_automl(args):
 
     automl.fit(X, y)
 
-    print("\n📊 Leaderboard:")
+    print("\nLeaderboard:")
     print(automl.get_leaderboard().to_string(index=False))
 
     # Save model if specified
@@ -79,14 +79,14 @@ def cmd_train(args):
     """Train ML models."""
     from src.ml_models import MLModels
 
-    print(f"🤖 Training models on {args.input}...")
+    print(f"Training models on {args.input}...")
     data = pd.read_csv(args.input)
 
     ml = MLModels(data=data, target_column=args.target, task_type=args.task, test_size=args.test_size)
 
     comparison = ml.train_all_models()
 
-    print("\n📊 Model Comparison:")
+    print("\nModel Comparison:")
     print(comparison.to_string(index=False))
 
     # Save best model
@@ -98,10 +98,10 @@ def cmd_predict(args):
     """Make predictions with saved model."""
     from src.automl import AutoML
 
-    print(f"🔮 Loading model from {args.model}...")
+    print(f"Loading model from {args.model}...")
     automl = AutoML.load(args.model)
 
-    print(f"📊 Loading data from {args.input}...")
+    print(f"Loading data from {args.input}...")
     data = pd.read_csv(args.input)
 
     predictions = automl.predict(data)
@@ -110,7 +110,7 @@ def cmd_predict(args):
     output = pd.DataFrame({"prediction": predictions})
     output.to_csv(args.output, index=False)
 
-    print(f"✅ Predictions saved to {args.output}")
+    print(f"Predictions saved to {args.output}")
     print(f"   Total predictions: {len(predictions)}")
 
 
@@ -118,7 +118,7 @@ def cmd_timeseries(args):
     """Run time series analysis."""
     from src.time_series import TimeSeriesAnalyzer
 
-    print(f"📈 Time Series Analysis on {args.input}...")
+    print(f"Time Series Analysis on {args.input}...")
     data = pd.read_csv(args.input)
 
     ts = TimeSeriesAnalyzer(data=data, date_column=args.date_column, value_column=args.value_column)
@@ -128,13 +128,13 @@ def cmd_timeseries(args):
 
     # Generate forecast
     if args.forecast > 0:
-        print(f"\n📊 Generating {args.forecast}-period forecast...")
+        print(f"\nGenerating {args.forecast}-period forecast...")
         forecast = ts.forecast(periods=args.forecast)
         print(forecast.to_string(index=False))
 
         if args.output:
             forecast.to_csv(args.output, index=False)
-            print(f"\n✅ Forecast saved to {args.output}")
+            print(f"\nForecast saved to {args.output}")
 
     # Print report
     print("\n" + ts.generate_report())
@@ -144,7 +144,7 @@ def cmd_preprocess(args):
     """Preprocess data."""
     from src.data_preprocessing import DataPreprocessor
 
-    print(f"🔧 Preprocessing {args.input}...")
+    print(f"Preprocessing {args.input}...")
 
     preprocessor = DataPreprocessor()
     preprocessor.load_data(args.input)
@@ -160,7 +160,7 @@ def cmd_preprocess(args):
 
     # Save cleaned data
     clean_data.to_csv(args.output, index=False)
-    print(f"✅ Cleaned data saved to {args.output}")
+    print(f"Cleaned data saved to {args.output}")
     print(f"   Original shape: {preprocessor.data.shape}")
     print(f"   Final shape: {clean_data.shape}")
 
@@ -169,7 +169,7 @@ def cmd_report(args):
     """Generate comprehensive report."""
     from src.report_generator import ReportGenerator
 
-    print(f"📝 Generating report for {args.input}...")
+    print(f"Generating report for {args.input}...")
     data = pd.read_csv(args.input)
 
     report_gen = ReportGenerator(data, title=args.title)
@@ -181,7 +181,7 @@ def cmd_report(args):
         with open(args.output, "w") as f:
             f.write(report)
 
-    print(f"✅ Report saved to {args.output}")
+    print(f"Report saved to {args.output}")
 
 
 def cmd_dashboard(args):
@@ -191,10 +191,10 @@ def cmd_dashboard(args):
     dashboard_path = Path(__file__).parent / "dashboard" / "app.py"
 
     if not dashboard_path.exists():
-        print("❌ Dashboard not found. Please ensure dashboard/app.py exists.")
+        print("Dashboard not found. Please ensure dashboard/app.py exists.")
         sys.exit(1)
 
-    print("🚀 Launching Streamlit Dashboard...")
+    print("Launching Streamlit Dashboard...")
     print("   URL: http://localhost:8501")
     print("   Press Ctrl+C to stop\n")
 
@@ -209,7 +209,7 @@ def cmd_studio(args):
     """Launch DataPilot Studio, the local-only web workspace."""
     from studio.server import main as studio_main
 
-    print("🚀 Launching DataPilot Studio...")
+    print("Launching DataPilot Studio...")
     print(f"   URL: http://127.0.0.1:{args.port}")
     print("   Press Ctrl+C to stop\n")
 
@@ -219,7 +219,7 @@ def cmd_studio(args):
 def main():
     parser = argparse.ArgumentParser(
         prog="data-analysis-ai",
-        description="🤖 Data Analysis & AI Toolkit - A comprehensive ML pipeline",
+        description="Data Analysis & AI Toolkit - A comprehensive ML pipeline",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
@@ -333,7 +333,7 @@ For more info on each command, use: python cli.py <command> --help
     try:
         commands[args.command](args)
     except Exception as e:
-        print(f"❌ Error: {e}")
+        print(f"Error: {e}")
         sys.exit(1)
 
 

@@ -238,7 +238,7 @@ class AutoML:
             self
         """
         self.start_time = datetime.now()
-        self._log("🚀 Starting AutoML Pipeline")
+        self._log("Starting AutoML Pipeline")
         self._log("=" * 60)
 
         # Convert to numpy if needed
@@ -248,10 +248,10 @@ class AutoML:
         # Detect task
         if self.task == "auto":
             self.task = self._detect_task(y)
-            self._log(f"📋 Detected task: {self.task}")
+            self._log(f"Detected task: {self.task}")
 
         # Preprocess data
-        self._log("🔧 Preprocessing data...")
+        self._log("Preprocessing data...")
         X_processed, y_processed = self._preprocess_data(X, y, fit=True)
 
         # Split data
@@ -263,13 +263,13 @@ class AutoML:
             stratify=y_processed if self.task == "classification" else None,
         )
 
-        self._log(f"📊 Training samples: {len(X_train)}, Validation samples: {len(X_val)}")
+        self._log(f"Training samples: {len(X_train)}, Validation samples: {len(X_val)}")
 
         # Get models and metric
         models = self._get_models()
         metric = self._get_metric()
-        self._log(f"📈 Metric: {metric}")
-        self._log(f"🤖 Training {len(models)} models...")
+        self._log(f"Metric: {metric}")
+        self._log(f"Training {len(models)} models...")
         self._log("-" * 60)
 
         # Train models
@@ -306,10 +306,10 @@ class AutoML:
                 }
                 results.append(result)
 
-                self._log(f"  ✅ {name}: CV={cv_scores.mean():.4f} (±{cv_scores.std():.4f}), " f"Val={val_score:.4f}")
+                self._log(f"  {name}: CV={cv_scores.mean():.4f} (±{cv_scores.std():.4f}), " f"Val={val_score:.4f}")
 
             except Exception as e:
-                self._log(f"  ❌ {name}: Failed - {str(e)[:50]}")
+                self._log(f"  {name}: Failed - {str(e)[:50]}")
 
         # Sort by validation score
         results.sort(key=lambda x: x["val_score"], reverse=True)
@@ -328,9 +328,9 @@ class AutoML:
         self.training_time = (datetime.now() - self.start_time).total_seconds()
 
         self._log("-" * 60)
-        self._log(f"🏆 Best Model: {self.best_model_name}")
-        self._log(f"📊 Best Score: {self.best_score:.4f}")
-        self._log(f"⏱️ Training Time: {self.training_time:.2f}s")
+        self._log(f"Best Model: {self.best_model_name}")
+        self._log(f"Best Score: {self.best_score:.4f}")
+        self._log(f"⏱Training Time: {self.training_time:.2f}s")
         self._log("=" * 60)
 
         return self
@@ -430,7 +430,7 @@ class AutoML:
         }
 
         joblib.dump(save_dict, filepath)
-        self._log(f"✅ Model saved to {filepath}")
+        self._log(f"Model saved to {filepath}")
 
     @classmethod
     def load(cls, filepath: str) -> "AutoML":
@@ -451,7 +451,7 @@ class AutoML:
         automl.training_time = save_dict["training_time"]
         automl.is_fitted = True
 
-        print(f"✅ Model loaded from {filepath}")
+        print(f"Model loaded from {filepath}")
         return automl
 
     def summary(self) -> str:
@@ -461,7 +461,7 @@ class AutoML:
 
         lines = [
             "=" * 60,
-            "🤖 AutoML Summary",
+            "AutoML Summary",
             "=" * 60,
             f"Task: {self.task}",
             f"Best Model: {self.best_model_name}",
@@ -528,7 +528,7 @@ if __name__ == "__main__":
     # Run AutoML
     automl, leaderboard = run_automl(data, "target", task="classification")
 
-    print("\n📊 Leaderboard:")
+    print("\nLeaderboard:")
     print(leaderboard)
 
     print("\n" + automl.summary())

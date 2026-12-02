@@ -1,6 +1,6 @@
 """
 Machine Learning Models Module
-Provides comprehensive ML model training, evaluation, and comparison.
+Model training, evaluation, and comparison.
 """
 
 import warnings
@@ -73,7 +73,7 @@ warnings.filterwarnings("ignore")
 
 class MLModels:
     """
-    A comprehensive class for machine learning model training and evaluation.
+    Trains and evaluates machine learning models.
 
     Attributes:
         data (pd.DataFrame): The dataset
@@ -128,7 +128,7 @@ class MLModels:
         # Prepare data
         self._prepare_data()
 
-        print(f"✅ MLModels initialized for {self.task_type}")
+        print(f"MLModels initialized for {self.task_type}")
         print(f"   Training samples: {len(self.X_train)}")
         print(f"   Test samples: {len(self.X_test)}")
         print(f"   Features: {self.X_train.shape[1]}")
@@ -272,19 +272,19 @@ class MLModels:
         else:
             models_to_train = available_models
 
-        print(f"🚀 Training {len(models_to_train)} models...")
+        print(f"Training {len(models_to_train)} models...")
         print("-" * 50)
 
         for name, model in models_to_train.items():
             try:
                 print(f"Training {name}...", end=" ")
                 self.train_model(name, model, use_scaled)
-                print("✅")
+                print("ok")
             except Exception as e:
-                print(f"❌ Error: {str(e)[:50]}")
+                print(f"Error: {str(e)[:50]}")
 
         print("-" * 50)
-        print("✅ Training complete!")
+        print("Training complete!")
 
         return self.compare_models()
 
@@ -392,7 +392,7 @@ class MLModels:
             self.best_model_name = df.iloc[0]["Model"]
             self.best_model = self.models[self.best_model_name]
 
-        print(f"\n🏆 Best Model: {self.best_model_name}")
+        print(f"\nBest Model: {self.best_model_name}")
         return df
 
     def cross_validate(
@@ -438,7 +438,7 @@ class MLModels:
             "confidence_interval": (scores.mean() - 1.96 * scores.std(), scores.mean() + 1.96 * scores.std()),
         }
 
-        print(f"\n📊 Cross-Validation Results for {model_name}")
+        print(f"\nCross-Validation Results for {model_name}")
         print(f"   Mean Score: {results['mean_score']:.4f} (+/- {results['std_score']:.4f})")
         print(f"   95% CI: [{results['confidence_interval'][0]:.4f}, {results['confidence_interval'][1]:.4f}]")
 
@@ -488,7 +488,7 @@ class MLModels:
                 random_state=self.random_state,
             )
 
-        print(f"\n🔧 Tuning hyperparameters for {model_name}...")
+        print(f"\nTuning hyperparameters for {model_name}...")
         search.fit(self.X_train_scaled, self.y_train)
 
         # Get results
@@ -517,7 +517,7 @@ class MLModels:
         self.results[f"{model_name}_tuned"] = tuned_results
         results["evaluation"] = tuned_results
 
-        print(f"\n✅ Best Parameters: {search.best_params_}")
+        print(f"\nBest Parameters: {search.best_params_}")
         print(f"   Best CV Score: {search.best_score_:.4f}")
 
         return results
@@ -558,7 +558,7 @@ class MLModels:
         importance_df = importance_df.sort_values("Importance", ascending=False).head(top_n)
         importance_df["Rank"] = range(1, len(importance_df) + 1)
 
-        print(f"\n📊 Top {top_n} Features for {model_name}:")
+        print(f"\nTop {top_n} Features for {model_name}:")
         for i, row in importance_df.head(10).iterrows():
             print(f"   {row['Rank']}. {row['Feature']}: {row['Importance']:.4f}")
 
@@ -594,7 +594,7 @@ class MLModels:
 
         report = classification_report(self.y_test, y_pred, target_names=target_names)
 
-        print(f"\n📋 Classification Report for {model_name}")
+        print(f"\nClassification Report for {model_name}")
         print("=" * 60)
         print(report)
 
@@ -676,7 +676,7 @@ class MLModels:
             save_dict["scaler"] = self.scaler
 
         joblib.dump(save_dict, filepath)
-        print(f"✅ Model saved to {filepath}")
+        print(f"Model saved to {filepath}")
 
     @staticmethod
     def load_model(filepath: str) -> Dict[str, Any]:
@@ -692,7 +692,7 @@ class MLModels:
         import joblib
 
         model_dict = joblib.load(filepath)
-        print(f"✅ Model loaded from {filepath}")
+        print(f"Model loaded from {filepath}")
         return model_dict
 
     def plot_confusion_matrix(
@@ -933,7 +933,7 @@ class MLModels:
         ensemble = VotingClassifier(estimators=estimators, voting=voting)
 
         # Train and evaluate
-        print(f"\n🎯 Creating ensemble from: {', '.join(model_names)}")
+        print(f"\nCreating ensemble from: {', '.join(model_names)}")
         results = self.train_model(ensemble_name, ensemble, use_scaled=True)
 
         return results
@@ -981,7 +981,7 @@ class MLModels:
         # Set scoring
         scoring = "f1_weighted" if self.task_type == "classification" else "r2"
 
-        print(f"\n📈 Generating learning curves for {model_name}...")
+        print(f"\nGenerating learning curves for {model_name}...")
 
         train_sizes_abs, train_scores, val_scores = learning_curve(
             model,
@@ -1027,7 +1027,7 @@ class MLModels:
 
     def get_model_summary(self, model_name: Optional[str] = None) -> Dict[str, Any]:
         """
-        Get a comprehensive summary of a trained model.
+        Summarize a trained model.
 
         Args:
             model_name (str): Name of the model
@@ -1058,7 +1058,7 @@ class MLModels:
         if hasattr(model, "get_params"):
             summary["parameters"] = model.get_params()
 
-        print(f"\n📊 Model Summary: {model_name}")
+        print(f"\nModel Summary: {model_name}")
         print("=" * 50)
         print(f"   Model Type: {summary['model_type']}")
         print(f"   Task Type: {summary['task_type']}")
@@ -1163,7 +1163,7 @@ class MLModels:
 
         param_grids = self.get_default_param_grids()
 
-        print(f"\n🔧 Auto-tuning top {top_n} models: {', '.join(top_models)}")
+        print(f"\nAuto-tuning top {top_n} models: {', '.join(top_models)}")
         print("=" * 60)
 
         for model_name in top_models:
@@ -1173,7 +1173,7 @@ class MLModels:
                         model_name, param_grids[model_name], search_type=search_type, cv=cv, n_iter=n_iter
                     )
                 except Exception as e:
-                    print(f"❌ Error tuning {model_name}: {str(e)[:50]}")
+                    print(f"Error tuning {model_name}: {str(e)[:50]}")
 
         return self.compare_models()
 

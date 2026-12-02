@@ -1,6 +1,6 @@
 """
 Data Visualization Module
-Provides comprehensive visualization utilities for data analysis.
+Visualization helpers for data analysis.
 """
 
 import warnings
@@ -20,7 +20,7 @@ sns.set_palette("husl")
 
 class DataVisualizer:
     """
-    A comprehensive class for data visualization.
+    Data visualization.
 
     Attributes:
         data (pd.DataFrame): The dataset to visualize
@@ -536,7 +536,7 @@ class DataVisualizer:
         self, target_column: Optional[str] = None, figsize: Tuple[int, int] = (20, 16), save_path: Optional[str] = None
     ) -> plt.Figure:
         """
-        Create a comprehensive dashboard with multiple visualizations.
+        Build a dashboard with several visualizations.
 
         Args:
             target_column (str): Target column for analysis

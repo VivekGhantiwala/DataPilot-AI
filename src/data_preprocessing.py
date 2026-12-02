@@ -16,7 +16,7 @@ warnings.filterwarnings("ignore")
 
 class DataPreprocessor:
     """
-    A comprehensive data preprocessing class for cleaning and transforming data.
+    Cleans and transforms a dataset.
 
     Attributes:
         data (pd.DataFrame): The dataset to preprocess
@@ -53,7 +53,7 @@ class DataPreprocessor:
         self.data = pd.read_csv(filepath, **kwargs)
         self._identify_column_types()
         self._capture_baseline()
-        print(f"✅ Data loaded successfully: {self.data.shape[0]} rows, {self.data.shape[1]} columns")
+        print(f"Data loaded successfully: {self.data.shape[0]} rows, {self.data.shape[1]} columns")
         return self.data
 
     def load_dataframe(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -69,7 +69,7 @@ class DataPreprocessor:
         self.data = df.copy()
         self._identify_column_types()
         self._capture_baseline()
-        print(f"✅ DataFrame loaded: {self.data.shape[0]} rows, {self.data.shape[1]} columns")
+        print(f"DataFrame loaded: {self.data.shape[0]} rows, {self.data.shape[1]} columns")
         return self.data
 
     def _capture_baseline(self):
@@ -88,7 +88,7 @@ class DataPreprocessor:
 
     def get_data_info(self) -> dict:
         """
-        Get comprehensive information about the dataset.
+        Summarize the dataset.
 
         Returns:
             dict: Dictionary containing data information
@@ -156,7 +156,7 @@ class DataPreprocessor:
                 self.imputers["numerical"] = imputer
             if empty_num_cols:
                 df = df.drop(columns=empty_num_cols)
-                print(f"⚠️ Dropped all-missing numerical columns: {empty_num_cols}")
+                print(f"Dropped all-missing numerical columns: {empty_num_cols}")
 
             # Handle categorical columns
             cat_cols = [c for c in cols_to_process if c in self.categorical_columns]
@@ -167,7 +167,7 @@ class DataPreprocessor:
                         df[col] = df[col].fillna(mode_value[0])
 
         self.data = df
-        print(f"✅ Missing values handled using '{strategy}' strategy")
+        print(f"Missing values handled using '{strategy}' strategy")
         return self.data
 
     def remove_duplicates(self, subset: Optional[List[str]] = None, keep: str = "first") -> pd.DataFrame:
@@ -188,7 +188,7 @@ class DataPreprocessor:
         self.data = self.data.drop_duplicates(subset=subset, keep=keep)
         removed_rows = initial_rows - len(self.data)
 
-        print(f"✅ Removed {removed_rows} duplicate rows")
+        print(f"Removed {removed_rows} duplicate rows")
         return self.data
 
     def detect_outliers(
@@ -225,7 +225,7 @@ class DataPreprocessor:
                 outlier_mask[col] = z_scores > threshold
 
         outlier_counts = outlier_mask.sum()
-        print(f"📊 Outliers detected:\n{outlier_counts[outlier_counts > 0]}")
+        print(f"Outliers detected:\n{outlier_counts[outlier_counts > 0]}")
         return outlier_mask
 
     def handle_outliers(
@@ -264,7 +264,7 @@ class DataPreprocessor:
                 df.loc[mask, col] = df[col].mean()
 
         self.data = df
-        print(f"✅ Outliers handled using '{method}' method")
+        print(f"Outliers handled using '{method}' method")
         return self.data
 
     def scale_features(self, method: str = "standard", columns: Optional[List[str]] = None) -> pd.DataFrame:
@@ -293,7 +293,7 @@ class DataPreprocessor:
         self.data[cols] = scaler.fit_transform(self.data[cols])
         self.scalers[method] = scaler
 
-        print(f"✅ Features scaled using {method} scaling")
+        print(f"Features scaled using {method} scaling")
         return self.data
 
     def encode_categorical(
@@ -326,7 +326,7 @@ class DataPreprocessor:
             raise ValueError(f"Unknown encoding method: {method}")
 
         self._identify_column_types()
-        print(f"✅ Categorical variables encoded using {method} encoding")
+        print(f"Categorical variables encoded using {method} encoding")
         return self.data
 
     def create_features(self, operations: List[dict]) -> pd.DataFrame:
@@ -367,7 +367,7 @@ class DataPreprocessor:
                 self.data[name] = self.data[cols[0]] ** 2
 
         self._identify_column_types()
-        print(f"✅ Created {len(operations)} new features")
+        print(f"Created {len(operations)} new features")
         return self.data
 
     def get_preprocessing_summary(self) -> dict:
@@ -439,7 +439,7 @@ class DataPreprocessor:
         Returns:
             pd.DataFrame: Fully preprocessed dataset
         """
-        print("🔄 Starting preprocessing pipeline...")
+        print("Starting preprocessing pipeline...")
 
         if handle_missing:
             self.handle_missing_values(strategy="auto")
@@ -456,7 +456,7 @@ class DataPreprocessor:
         if scale:
             self.scale_features(method="standard")
 
-        print("✅ Preprocessing pipeline completed!")
+        print("Preprocessing pipeline completed!")
         return self.data
 
 

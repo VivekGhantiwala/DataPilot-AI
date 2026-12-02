@@ -311,7 +311,7 @@ class AIInsights:
 
     def generate_automated_report(self, target_column: Optional[str] = None) -> str:
         """
-        Generate a comprehensive automated insights report.
+        Generate an automated insights report.
 
         Args:
             target_column (str): Optional target column name
@@ -321,13 +321,13 @@ class AIInsights:
         """
         report = []
         report.append("=" * 70)
-        report.append("🤖 AI-POWERED DATA INSIGHTS REPORT")
+        report.append("AI-POWERED DATA INSIGHTS REPORT")
         report.append("=" * 70)
         report.append(f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         report.append("")
 
         # Dataset Overview
-        report.append("📊 DATASET OVERVIEW")
+        report.append("DATASET OVERVIEW")
         report.append("-" * 70)
         report.append(f"Rows: {self.data.shape[0]:,}")
         report.append(f"Columns: {self.data.shape[1]}")
@@ -337,7 +337,7 @@ class AIInsights:
         report.append("")
 
         # Data Quality Issues
-        report.append("⚠️ DATA QUALITY ASSESSMENT")
+        report.append("DATA QUALITY ASSESSMENT")
         report.append("-" * 70)
         issues = self.detect_data_quality_issues()
 
@@ -346,17 +346,17 @@ class AIInsights:
             for col, info in list(issues["missing_values"].items())[:5]:
                 report.append(f"  • {col}: {info['percentage']:.1f}% missing ({info['severity']})")
         else:
-            report.append("✅ No critical missing value issues detected")
+            report.append("No critical missing value issues detected")
 
         if issues["duplicates"] > 0:
-            report.append(f"⚠️ {issues['duplicates']} duplicate rows found")
+            report.append(f"{issues['duplicates']} duplicate rows found")
         else:
-            report.append("✅ No duplicate rows detected")
+            report.append("No duplicate rows detected")
 
         report.append("")
 
         # Patterns
-        report.append("🔍 DETECTED PATTERNS")
+        report.append("DETECTED PATTERNS")
         report.append("-" * 70)
         patterns = self.detect_patterns()
 
@@ -375,7 +375,7 @@ class AIInsights:
         report.append("")
 
         # Recommendations
-        report.append("💡 ACTIONABLE RECOMMENDATIONS")
+        report.append("ACTIONABLE RECOMMENDATIONS")
         report.append("-" * 70)
         task_type = "auto"
         if target_column:
@@ -388,9 +388,7 @@ class AIInsights:
         recommendations.sort(key=lambda x: priority_order.get(x["priority"], 3))
 
         for i, rec in enumerate(recommendations[:10], 1):
-            priority_emoji = {"high": "🔴", "medium": "🟡", "low": "🟢"}
-            emoji = priority_emoji.get(rec["priority"], "⚪")
-            report.append(f"{i}. {emoji} [{rec['priority'].upper()}] {rec['category']}")
+            report.append(f"{i}. [{rec['priority'].upper()}] {rec['category']}")
             report.append(f"   Issue: {rec['issue']}")
             report.append(f"   → {rec['recommendation']}")
             report.append(f"   Action: {rec['action']}")
@@ -398,7 +396,7 @@ class AIInsights:
 
         # Feature Insights
         if target_column:
-            report.append("🎯 TARGET RELATIONSHIPS")
+            report.append("TARGET RELATIONSHIPS")
             report.append("-" * 70)
             feature_insights = self.generate_feature_insights(target_column)
 

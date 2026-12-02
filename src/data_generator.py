@@ -276,4 +276,4 @@ if __name__ == "__main__":
     print(f"   Shape: {sales_data.shape}")
     print(f"   Date range: {sales_data['date'].min()} to {sales_data['date'].max()}")
 
-    print("\n✅ All datasets generated successfully!")
+    print("\nAll datasets generated successfully!")

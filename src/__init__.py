@@ -1,7 +1,7 @@
 """
 Data Analysis AI Project
 
-A comprehensive data analysis and machine learning framework with AI-powered insights.
+A data analysis and machine learning toolkit.
 """
 
 __version__ = "1.0.0"

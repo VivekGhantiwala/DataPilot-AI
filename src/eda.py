@@ -1,6 +1,6 @@
 """
 Exploratory Data Analysis (EDA) Module
-Provides comprehensive data exploration and statistical analysis.
+Data exploration and statistical analysis.
 """
 
 import warnings
@@ -15,7 +15,7 @@ warnings.filterwarnings("ignore")
 
 class ExploratoryAnalysis:
     """
-    A comprehensive class for Exploratory Data Analysis.
+    Exploratory data analysis.
 
     Attributes:
         data (pd.DataFrame): The dataset to analyze
@@ -63,7 +63,7 @@ class ExploratoryAnalysis:
 
     def generate_summary(self, include_all: bool = True) -> pd.DataFrame:
         """
-        Generate a comprehensive statistical summary of the dataset.
+        Generate a statistical summary of the dataset.
 
         Args:
             include_all (bool): Whether to include all statistics
@@ -462,7 +462,7 @@ class ExploratoryAnalysis:
 
     def generate_report(self) -> str:
         """
-        Generate a comprehensive text report of the EDA.
+        Generate a text report of the EDA.
 
         Returns:
             str: EDA report
@@ -474,7 +474,7 @@ class ExploratoryAnalysis:
 
         # Basic Info
         info = self.basic_info()
-        report.append("\n📊 BASIC INFORMATION")
+        report.append("\nBASIC INFORMATION")
         report.append("-" * 40)
         report.append(f"Rows: {info['rows']:,}")
         report.append(f"Columns: {info['columns']}")
@@ -487,7 +487,7 @@ class ExploratoryAnalysis:
 
         # Numerical Summary
         if self.numerical_columns:
-            report.append("\n📈 NUMERICAL COLUMNS SUMMARY")
+            report.append("\nNUMERICAL COLUMNS SUMMARY")
             report.append("-" * 40)
             num_summary = self.numerical_summary()
             for col in num_summary.index:
@@ -500,7 +500,7 @@ class ExploratoryAnalysis:
 
         # Categorical Summary
         if self.categorical_columns:
-            report.append("\n📋 CATEGORICAL COLUMNS SUMMARY")
+            report.append("\nCATEGORICAL COLUMNS SUMMARY")
             report.append("-" * 40)
             cat_summary = self.categorical_summary()
             for _, row in cat_summary.iterrows():
@@ -512,7 +512,7 @@ class ExploratoryAnalysis:
         # Missing Values
         missing = self.missing_value_analysis()
         if not missing.empty:
-            report.append("\n⚠️ MISSING VALUES")
+            report.append("\nMISSING VALUES")
             report.append("-" * 40)
             for _, row in missing.iterrows():
                 report.append(f"{row['column']}: {row['missing_count']} ({row['missing_percentage']:.2f}%)")
@@ -520,7 +520,7 @@ class ExploratoryAnalysis:
         # High Correlations
         high_corr = self.get_high_correlations(threshold=0.7)
         if not high_corr.empty:
-            report.append("\n🔗 HIGH CORRELATIONS (|r| >= 0.7)")
+            report.append("\nHIGH CORRELATIONS (|r| >= 0.7)")
             report.append("-" * 40)
             for _, row in high_corr.iterrows():
                 report.append(f"{row['feature_1']} <-> {row['feature_2']}: {row['correlation']:.4f}")

@@ -1,6 +1,6 @@
 """
 Time Series Analysis Module
-Provides comprehensive time series analysis, forecasting, and anomaly detection.
+Time series analysis, forecasting, and anomaly detection.
 """
 
 import warnings
@@ -35,7 +35,7 @@ except ImportError:
 
 class TimeSeriesAnalyzer:
     """
-    Comprehensive Time Series Analysis and Forecasting.
+    Time series analysis and forecasting.
 
     Features:
     - Trend and seasonality decomposition
@@ -81,7 +81,7 @@ class TimeSeriesAnalyzer:
 
         # Check dependencies
         if not STATSMODELS_AVAILABLE:
-            print("⚠️ statsmodels not installed. Install with: pip install statsmodels")
+            print("statsmodels not installed. Install with: pip install statsmodels")
 
     def _prepare_data(self):
         """Prepare data for time series analysis."""
@@ -98,7 +98,7 @@ class TimeSeriesAnalyzer:
         if self.ts.isnull().any():
             self.ts = self.ts.interpolate(method="linear")
 
-        print(f"✅ Time series prepared: {len(self.ts)} observations")
+        print(f"Time series prepared: {len(self.ts)} observations")
         print(f"   Date range: {self.ts.index.min()} to {self.ts.index.max()}")
 
     def _infer_frequency(self) -> str:
@@ -308,7 +308,7 @@ class TimeSeriesAnalyzer:
             anomalies["score"] = z_scores
 
         n_anomalies = anomalies["is_anomaly"].sum()
-        print(f"🔍 Detected {n_anomalies} anomalies ({n_anomalies/len(self.ts)*100:.2f}%)")
+        print(f"Detected {n_anomalies} anomalies ({n_anomalies/len(self.ts)*100:.2f}%)")
 
         self.analysis_results["anomalies"] = {
             "method": method,
@@ -523,43 +523,43 @@ class TimeSeriesAnalyzer:
         Returns:
             Dictionary with all analysis results
         """
-        print("🔍 Running comprehensive time series analysis...")
+        print("Running time series analysis...")
         print("=" * 60)
 
         # Basic stats
-        print("📊 Computing basic statistics...")
+        print("Computing basic statistics...")
         self.analysis_results["basic_stats"] = self.get_basic_stats()
 
         # Stationarity
-        print("📈 Testing stationarity...")
+        print("Testing stationarity...")
         try:
             self.test_stationarity()
         except Exception as e:
-            print(f"   ⚠️ Stationarity test failed: {str(e)[:50]}")
+            print(f"   Stationarity test failed: {str(e)[:50]}")
 
         # Decomposition
-        print("📉 Decomposing time series...")
+        print("Decomposing time series...")
         try:
             self.decompose()
         except Exception as e:
-            print(f"   ⚠️ Decomposition failed: {str(e)[:50]}")
+            print(f"   Decomposition failed: {str(e)[:50]}")
 
         # Autocorrelation
-        print("🔗 Analyzing autocorrelation...")
+        print("Analyzing autocorrelation...")
         try:
             self.analyze_autocorrelation()
         except Exception as e:
-            print(f"   ⚠️ Autocorrelation analysis failed: {str(e)[:50]}")
+            print(f"   Autocorrelation analysis failed: {str(e)[:50]}")
 
         # Anomaly detection
-        print("🚨 Detecting anomalies...")
+        print("Detecting anomalies...")
         try:
             self.detect_anomalies()
         except Exception as e:
-            print(f"   ⚠️ Anomaly detection failed: {str(e)[:50]}")
+            print(f"   Anomaly detection failed: {str(e)[:50]}")
 
         print("=" * 60)
-        print("✅ Analysis complete!")
+        print("Analysis complete!")
 
         return self.analysis_results
 
@@ -633,13 +633,13 @@ class TimeSeriesAnalyzer:
         return fig
 
     def generate_report(self) -> str:
-        """Generate a comprehensive time series analysis report."""
+        """Generate a time series analysis report."""
         if not self.analysis_results:
             self.analyze()
 
         lines = [
             "=" * 70,
-            "📊 TIME SERIES ANALYSIS REPORT",
+            "TIME SERIES ANALYSIS REPORT",
             "=" * 70,
             "",
         ]
@@ -734,7 +734,7 @@ if __name__ == "__main__":
     results = ts.analyze()
 
     # Generate forecast
-    print("\n📈 Generating forecast...")
+    print("\nGenerating forecast...")
     try:
         forecast = ts.forecast(periods=30)
         print(forecast.head(10))
