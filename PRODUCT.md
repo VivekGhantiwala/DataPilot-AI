@@ -1,7 +1,5 @@
 # Product
 
-<!-- impeccable:product-schema 1 -->
-
 ## Platform
 
 web
@@ -10,7 +8,7 @@ web
 
 Primary user: a data analyst or data scientist working alone on a dataset they already have. They open DataPilot with a CSV in hand, before writing any pipeline code, to find out what is actually in the file — shape, column types, missing values, duplicates, distributions, correlations, segment mix — and to get a first read on whether a target is predictable. They are comfortable with Python but do not want to hand-write exploratory boilerplate for the tenth time.
 
-Other audiences the README claims (non-technical business analysts, developers embedding the library, learners) were not confirmed in the interview and are not approved drivers of product decisions. Treat them as unproven secondary audiences, not co-equal users.
+Other audiences the README claims (non-technical business analysts, developers embedding the library, learners) are not confirmed and are not drivers of product decisions. Treat them as secondary audiences.
 
 ## Product Purpose
 
@@ -18,7 +16,7 @@ DataPilot turns a raw CSV into a legible picture of what is inside it and a firs
 
 Two interfaces ship in this repository:
 
-- **DataPilot Studio** (`studio/`) — the canonical surface going forward, confirmed by the author.
+- **DataPilot Studio** (`studio/`) — the canonical surface going forward.
 - **The Streamlit dashboard** (`dashboard/app.py`) — the v1 surface, kept in the repository as legacy. It stays untouched; no further investment is planned against it.
 
 ## Positioning

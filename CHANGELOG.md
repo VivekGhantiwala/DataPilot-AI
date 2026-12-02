@@ -1,4 +1,4 @@
-# 📋 Changelog
+# Changelog
 
 All notable changes to **DataPilot AI** will be documented in this file.
 
@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### ✨ Added
+### Added
 - **Ask the data in words.** A new tab turns a plain question into a pandas snippet, runs it against the loaded frame in a separate process, and shows what came back: a table, a single number, a written answer, or a chart. The code it wrote is always on screen, and the reply is capped at 200 rows and 30 columns.
 - **One automatic retry.** When the generated snippet crashes, the model is shown its own code and the traceback and asked again — once. A second failure is reported as a failure rather than retried forever, and an answer that came from the retry carries a "second attempt" pill so the recovery is never hidden.
 - **Answers that announce themselves.** The reply feed is a polite live region, so a screen reader reads each new answer without moving focus, and a pending card with a spinner occupies the slot while the model is writing.
@@ -27,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Edit and run.** The snippet is no longer read-only: Edit & run opens it in a textarea, runs the edited version in the same sandbox without calling the model, and marks the answer "edited" so it is never mistaken for a model answer. The gate applies to edits too.
 - **Follow-up chips.** Every answer ends with up to three questions derived from what it returned — chart this by that, per-group, over time, distribution — instead of one fixed list.
 
-### 🐛 Fixed
+### Fixed
 - **Gradient boosting silently reproduced the baseline.** Histogram gradient boosting defaults to 20 samples per leaf, so any frame with fewer than 40 training rows could not split at all and predicted the constant prior — it looked like a model that had failed to learn. Leaves now allow five rows, one-hot encoding produces dense output (the estimator rejects sparse), and a regression test pins boosting above the baseline.
 - **Empty confusion-matrix cells read as successes.** Every diagonal cell was painted as a hit, including zeros, so a model that predicted one class everywhere looked perfect on a three-class target. Hits now require a count.
 - **The prediction form was unstyled.** Number fields fell back to the browser's
@@ -39,7 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Ask tab offered only two suggestions.** Its prompts were drawn from columns typed `category`, but the profiler labels most string columns `text`, so the group-by questions silently disappeared. Both types now count, and text columns never come from date fields.
 - **The Ask input and its button disagreed by a pixel.** At narrow widths the field grew to 45px against the button's 44px. One padding step puts both at 44px from desktop to phone.
 
-### 🚧 Coming Soon
+### Coming Soon
 - Deep Learning integration with TensorFlow/PyTorch
 - Natural Language Query interface
 - Cloud deployment templates (AWS, GCP, Azure)
@@ -50,18 +50,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.1.0] - 2026-11-30
 
-### 🖥️ DataPilot Studio is now the primary interface
+### DataPilot Studio is now the primary interface
 
 The repository shipped two interfaces and never said which one to use. Studio wins: it does the same work on one local process, with no build step and no dependency on a Streamlit runtime.
 
-### ✨ Added
+### Added
 - **DataPilot Studio** — a local-first workspace on `127.0.0.1` with six sections (Overview, Data explorer, Discoveries, Preprocess, Model lab, Reports), served by a stdlib HTTP server with a strict CSP.
 - `ExploratoryAnalysis.full_analysis()` — runs the standard sweep in one call, capturing a per-section error instead of aborting the whole report when one section does not apply.
 - `DataPreprocessor.load_dataframe()` — in-memory entry point that records the same baseline as `load_data()`.
 - `DataPreprocessor.get_preprocessing_summary()` — a measured before → after account: shape, rows/columns removed, missing cells before and after, and the transformers that were actually fitted.
 - Pipeline and notebook export from Preprocess and Model lab: plain pandas + scikit-learn, no DataPilot import in the output.
 
-### 🔧 Changed
+### Changed
 - README documents Studio as the primary interface; the Streamlit dashboard is labelled legacy v1.
 - Studio route changes now set `document.title` and move focus to the new page heading, so hash navigation is usable with a keyboard or a screen reader.
 - `Escape` closes the mobile drawer and returns focus to the menu button.
@@ -73,7 +73,7 @@ The repository shipped two interfaces and never said which one to use. Studio wi
 - **Native dropdown menus are replaced by a themed listbox.** A `<select>` popup is drawn by the operating system, so it ignored every token in the design no matter how the closed control was styled. `studio/static/select.js` keeps the real `<select>` in the DOM — its value, `change` event and any listener keep working — but hides it behind a combobox button and renders its own popup: page-coloured surface, shadow, check glyph on the current option, accent row for the keyboard cursor, type-ahead, and `Enter`/`Space`/arrows/`Home`/`End`/`Escape` handling with focus kept on the button. Options are rebuilt on every open, so re-rendered lists stay correct. The pointer and the keyboard share one cursor, so hovering a row highlights it exactly as the arrows would; disabled rows are skipped by arrows, `Home`/`End` and type-ahead; picking the option already selected no longer fires a redundant `change`; typing a letter while the control is closed jumps to the first match without opening, as a native select does; the field caption opens the menu; the popup repositions on resize instead of closing and clamps to the viewport on narrow screens; and a page re-render sweeps the popups it orphaned.
 - The explorer search box and the command palette field now show a focus ring; focus was previously invisible when tabbing into them.
 
-### 🐛 Fixed
+### Fixed
 - `AdaBoostClassifier(algorithm="SAMME")` removed — dropped in scikit-learn 1.6.
 - `XGBClassifier(use_label_encoder=...)` removed — dropped in XGBoost 2.1.
 - Preprocessing no longer raises `Columns must be same length as key` when a numeric column is entirely missing; empty columns are dropped before imputation.
@@ -84,13 +84,13 @@ The repository shipped two interfaces and never said which one to use. Studio wi
 
 ## [1.0.0] - 2025-12-02
 
-### 🎉 Initial Release
+### Initial Release
 
 This is the first official release of **DataPilot AI** - Your Intelligent Data Analysis Copilot!
 
-### ✨ Added
+### Added
 
-#### 🔍 Exploratory Data Analysis (EDA)
+#### Exploratory Data Analysis (EDA)
 - Automated statistical summaries (mean, median, mode, variance, skewness, kurtosis)
 - Distribution analysis with histograms, box plots, and density plots
 - Correlation analysis with interactive heatmaps
@@ -98,14 +98,14 @@ This is the first official release of **DataPilot AI** - Your Intelligent Data A
 - Data quality reports (missing values, duplicates, outliers)
 - Automated data profiling
 
-#### 🧹 Data Preprocessing
+#### Data Preprocessing
 - Intelligent missing value handling (mean, median, mode, KNN, iterative imputation)
 - Outlier detection and treatment (IQR, Z-score, Isolation Forest, LOF)
 - Feature encoding (one-hot, label, target, ordinal encoding)
 - Feature scaling (Standard, MinMax, Robust, MaxAbs scalers)
 - Class balancing with SMOTE and random sampling
 
-#### 🤖 AutoML Pipeline
+#### AutoML Pipeline
 - Automated model selection for classification and regression
 - Hyperparameter tuning with cross-validation
 - Support for multiple algorithms:
@@ -119,48 +119,48 @@ This is the first official release of **DataPilot AI** - Your Intelligent Data A
 - Model leaderboard and comparison
 - Best model export and persistence
 
-#### 📈 Time Series Analysis
+#### Time Series Analysis
 - Time series decomposition (trend, seasonality, residuals)
 - Multiple forecasting methods (ARIMA, SARIMA, Prophet, Exponential Smoothing)
 - Anomaly detection in time series data
 - Interactive forecast visualization with confidence intervals
 - Seasonality and trend analysis
 
-#### 🔮 Model Explainability
+#### Model Explainability
 - SHAP (SHapley Additive exPlanations) integration
 - LIME (Local Interpretable Model-agnostic Explanations)
 - Feature importance plots (built-in and permutation)
 - Partial dependence plots (PDP)
 - Individual prediction explanations
 
-#### 🧠 AI Insights
+#### AI Insights
 - Automated data quality issue detection
 - Smart recommendations for preprocessing
 - Feature engineering suggestions
 - Pattern and anomaly detection
 - Automated report generation
 
-#### 🎨 Interactive Dashboard
+#### Interactive Dashboard
 - Streamlit-based web interface
 - File upload support (CSV, Excel, JSON)
 - Interactive visualizations with Plotly
 - Real-time analysis and model training
 - Export results and reports
 
-#### ⌨️ Command Line Interface
+#### Command Line Interface
 - `analyze` - Run exploratory data analysis
 - `automl` - Train models with AutoML
 - `timeseries` - Time series forecasting
 - `preprocess` - Data preprocessing
 - `dashboard` - Launch web interface
 
-#### 🐳 DevOps & Deployment
+#### DevOps & Deployment
 - Docker support with optimized Dockerfile
 - GitHub Actions CI/CD pipeline
 - Comprehensive test suite with pytest
 - Code quality checks (flake8, black, isort)
 
-#### 📚 Documentation
+#### Documentation
 - Detailed README with examples
 - API documentation
 - Contributing guidelines
@@ -173,11 +173,11 @@ This is the first official release of **DataPilot AI** - Your Intelligent Data A
 
 | Version | Date | Description |
 |:-------:|:----:|:------------|
-| 1.0.0 | 2024-12-02 | 🎉 Initial Release |
+| 1.0.0 | 2025-12-02 | Initial release |
 
 ---
 
-## 🔗 Links
+## Links
 
 - **Repository**: [https://github.com/VivekGhantiwala/DataPilot-AI](https://github.com/VivekGhantiwala/DataPilot-AI)
 - **Issues**: [https://github.com/VivekGhantiwala/DataPilot-AI/issues](https://github.com/VivekGhantiwala/DataPilot-AI/issues)
@@ -185,8 +185,4 @@ This is the first official release of **DataPilot AI** - Your Intelligent Data A
 
 ---
 
-<div align="center">
-
-Made with ❤️ by [Vivek Ghantiwala](https://github.com/VivekGhantiwala)
-
-</div>
+By [Vivek Ghantiwala](https://github.com/VivekGhantiwala)

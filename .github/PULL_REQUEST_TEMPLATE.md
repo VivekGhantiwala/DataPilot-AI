@@ -1,35 +1,35 @@
 <!-- 
-🎉 Thank you for contributing to DataPilot AI! 
+Thank you for contributing to DataPilot AI! 
 Please fill out this template to help us review your PR efficiently.
 -->
 
-## 📋 Description
+## Description
 
 <!-- Provide a clear and concise description of your changes -->
 
 
 
-## 🔗 Related Issue
+## Related Issue
 
 <!-- Link to the issue this PR addresses (if applicable) -->
 <!-- Use "Fixes #123" or "Closes #123" to auto-close the issue when merged -->
 
 Fixes #
 
-## 🎯 Type of Change
+## Type of Change
 
 <!-- Mark the relevant option with an "x" -->
 
-- [ ] 🐛 **Bug fix** (non-breaking change that fixes an issue)
-- [ ] ✨ **New feature** (non-breaking change that adds functionality)
-- [ ] 💥 **Breaking change** (fix or feature that would cause existing functionality to change)
-- [ ] 📚 **Documentation** (updates to docs, README, or comments)
-- [ ] 🎨 **Style/Refactor** (formatting, renaming, restructuring without functional changes)
-- [ ] ⚡ **Performance** (changes that improve performance)
-- [ ] 🧪 **Tests** (adding or updating tests)
-- [ ] 🔧 **Configuration** (changes to build process, CI/CD, dependencies)
+- [ ] **Bug fix** (non-breaking change that fixes an issue)
+- [ ] **New feature** (non-breaking change that adds functionality)
+- [ ] **Breaking change** (fix or feature that would cause existing functionality to change)
+- [ ] **Documentation** (updates to docs, README, or comments)
+- [ ] **Style/Refactor** (formatting, renaming, restructuring without functional changes)
+- [ ] **Performance** (changes that improve performance)
+- [ ] **Tests** (adding or updating tests)
+- [ ] **Configuration** (changes to build process, CI/CD, dependencies)
 
-## 🧪 Testing
+## Testing
 
 <!-- Describe how you tested your changes -->
 
@@ -44,13 +44,13 @@ Fixes #
 - [ ] Manual testing performed
 
 <details>
-<summary>📸 Screenshots / Test Output (if applicable)</summary>
+<summary>Screenshots / Test Output (if applicable)</summary>
 
 <!-- Add screenshots or test output here -->
 
 </details>
 
-## 📝 Checklist
+## Checklist
 
 <!-- Ensure all items are checked before requesting review -->
 
@@ -74,7 +74,7 @@ Fixes #
 - [ ] I have updated `requirements.txt` if new dependencies were added
 - [ ] I have not introduced dependencies with incompatible licenses
 
-## 🔄 Changes Made
+## Changes Made
 
 <!-- List the key changes made in this PR -->
 
@@ -87,7 +87,7 @@ Fixes #
 2. 
 3. 
 
-## 🚀 Deployment Notes
+## Deployment Notes
 
 <!-- Any special deployment considerations? Database migrations? Config changes? -->
 
@@ -96,7 +96,7 @@ Fixes #
 
 
 
-## 📊 Performance Impact
+## Performance Impact
 
 <!-- Does this PR impact performance? If yes, describe the impact -->
 
@@ -104,7 +104,7 @@ Fixes #
 - [ ] Performance improvement (describe benchmarks)
 - [ ] Potential performance regression (justified by feature benefit)
 
-## 🤔 Additional Context
+## Additional Context
 
 <!-- Add any other context, design decisions, or alternatives considered -->
 
@@ -113,7 +113,7 @@ Fixes #
 ---
 
 <!-- 
-💡 Tips for a successful PR:
+Tips for a successful PR:
 - Keep PRs focused and atomic
 - Write clear commit messages following Conventional Commits
 - Respond promptly to reviewer feedback

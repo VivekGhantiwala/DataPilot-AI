@@ -1,4 +1,4 @@
-name: ✨ Feature Request
+name: Feature Request
 description: Suggest a new feature or enhancement for DataPilot AI
 title: "[Feature]: "
 labels: ["enhancement", "triage"]
@@ -8,10 +8,10 @@ body:
   - type: markdown
     attributes:
       value: |
-        ## ✨ Feature Request
+        ## Feature Request
         Thanks for helping us improve DataPilot AI! Please describe your feature request in detail.
         
-        > 💡 **Tip:** Before submitting, check the [Discussions](https://github.com/VivekGhantiwala/DataPilot-AI/discussions) to see if this has been discussed.
+        > **Tip:** Before submitting, check the [Discussions](https://github.com/VivekGhantiwala/DataPilot-AI/discussions) to see if this has been discussed.
 
   - type: checkboxes
     id: existing-check
@@ -56,11 +56,11 @@ body:
       description: What type of feature is this?
       options:
         - 🆕 New Capability - Something that doesn't exist yet
-        - 🔧 Enhancement - Improve existing functionality
-        - 🔗 Integration - Connect with other tools/services
-        - 🎨 UI/UX Improvement - Better user interface or experience
-        - ⚡ Performance - Speed or efficiency improvement
-        - 📚 Documentation - Better guides, examples, or tutorials
+        - Enhancement - Improve existing functionality
+        - Integration - Connect with other tools/services
+        - UI/UX Improvement - Better user interface or experience
+        - Performance - Speed or efficiency improvement
+        - Documentation - Better guides, examples, or tutorials
     validations:
       required: true
 
@@ -159,10 +159,10 @@ body:
       label: Priority
       description: How important is this feature to you?
       options:
-        - "🔴 Critical - Blocking my work, no workaround"
-        - "🟠 High - Important for my workflow"
-        - "🟡 Medium - Nice to have, would improve experience"
-        - "🟢 Low - Minor improvement, not urgent"
+        - "Critical - Blocking my work, no workaround"
+        - "High - Important for my workflow"
+        - "Medium - Nice to have, would improve experience"
+        - "Low - Minor improvement, not urgent"
     validations:
       required: true
 
