@@ -207,3 +207,8 @@ config.local.yaml
 
 # design tool state (keep DESIGN.md instead)
 .impeccable/
+
+# local tooling state
+.claude/
+scratch/
+/design-plans/
