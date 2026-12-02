@@ -228,16 +228,28 @@ def _is_numeric(df, column):
         return False
 
 
+def _identifierish(column):
+    """Columns that name a row rather than describe it — never worth averaging."""
+    name = str(column).strip().lower()
+    return name in ("id", "index", "idx", "row") or name.endswith("_id")
+
+
 def _next_steps(df, answer):
     """Up to three follow-up questions that fit the shape of what came back."""
     kind = (answer or {}).get("kind")
     if kind == "error":
         return []
-    columns = [str(c) for c in df.columns]
+    columns = [str(c) for c in df.columns if not _identifierish(c)]
     numeric = [c for c in columns if _is_numeric(df, c)]
     labels = [c for c in columns if c not in numeric]
     dates = [c for c in columns
-             if re.search(r"date|day|month|year|time", c, re.IGNORECASE)]
+             if re.search(r"(^|_)(date|day|month|year|time|week|quarter)($|_)",
+                          c, re.IGNORECASE)]
+    if not (numeric or labels):
+        columns = [str(c) for c in df.columns]
+        numeric = [c for c in columns if _is_numeric(df, c)]
+        labels = [c for c in columns if c not in numeric]
+        dates = []
     steps = []
     if kind == "table":
         produced = [str(c) for c in (answer.get("columns") or [])]

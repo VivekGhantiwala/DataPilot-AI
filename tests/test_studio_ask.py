@@ -290,3 +290,11 @@ def test_follow_ups_fit_the_shape_of_the_answer(frame):
     assert 1 <= len(chips) <= 3
     assert any("group" in chip for chip in chips)
     assert ask._next_steps(frame, {"kind": "error", "message": "boom"}) == []
+
+
+def test_follow_ups_never_suggest_an_identifier():
+    frame = pd.DataFrame({"id": [1, 2, 3], "amount": [1.0, 2.0, 3.0]})
+    chips = ask._next_steps(frame, {"kind": "number", "value": 3})
+    assert chips
+    assert not any("id" in chip.split() for chip in chips)
+    assert any("amount" in chip for chip in chips)
