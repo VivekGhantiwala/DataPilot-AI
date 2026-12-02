@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.2.1] - 2026-12-02
+
+### Fixed
+- **A fresh install could drift into a breaking major.** `requirements.txt` carried 19 open-ended lower bounds, so `plotly` could resolve to any future major. Every pin now has an upper bound at the next major, taken from the current release on PyPI. Raise a cap deliberately when you want a new major.
+- **Test and lint tools were runtime dependencies.** `pytest`, `pytest-cov`, `flake8`, `black` and `isort` were listed in `requirements.txt`, and `setup.py` passes that file straight into `install_requires`, so every end user installed them. They now live only in the `dev` extra; CI already installed them explicitly.
+- **The two manifests disagreed.** `pyproject.toml` was missing six runtime packages that `requirements.txt` declared: `catboost`, `lime`, `tqdm`, `joblib`, `pyarrow`, `openpyxl` and `python-dateutil`. `pip install .` and `pip install -r requirements.txt` produced different environments. Both now declare the same set.
+
+### Added
+- **The HTTP surface has tests.** `studio/server.py` carries the CORS check, the CSP and nosniff headers, the body-size limit and the endpoint allowlist, and had none while every other Studio module was covered. Ten cases run against a real server on an ephemeral loopback port.
+- **A social preview card.** 1280×640, built from the Studio design tokens, with the HTML source committed so the wording can be re-rendered.
+
+### Changed
+- **The default Gemini model was retired.** `gemini-2.5-flash` was retired on 2026-12-01 and now forwards to `gemini-3.5-flash-lite`. The default is now `gemini-3.6-flash`, the current general-purpose flash release, and the Ask tab's setup card names it.
+
+---
+
 ## [1.2.0] - 2026-12-02
 
 ### Added
