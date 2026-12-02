@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root{
+    --paper:#f7f8fa;
+    --ink:#24272b;
+    --grey:#5d6268;
+    --ember:#e05a35;
+    --ember-wash:#fbede7;
+    --hairline:#e7e9ec;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1280px;height:640px;overflow:hidden}
+  body{
+    background:var(--paper);
+    font-family:"Segoe UI",Arial,sans-serif;
+    color:var(--ink);
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    padding:72px 80px;
+  }
+  .rule{position:absolute;left:0;top:0;width:100%;height:8px;background:var(--ember)}
+  .grid{
+    position:absolute;inset:0;
+    background-image:linear-gradient(var(--hairline) 1px,transparent 1px),linear-gradient(90deg,var(--hairline) 1px,transparent 1px);
+    background-size:64px 64px;
+    opacity:.45;
+  }
+  .inner{position:relative;z-index:2;max-width:960px}
+  .brand{display:flex;align-items:center;gap:14px;margin-bottom:34px}
+  .mark{
+    width:52px;height:52px;border-radius:13px;background:var(--ember);
+    color:#fff;font-weight:700;font-size:26px;letter-spacing:-1px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .wordmark{font-size:25px;font-weight:600;letter-spacing:-.4px}
+  .wordmark span{color:var(--ember)}
+  h1{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:74px;line-height:1.04;font-weight:400;
+    letter-spacing:-2.2px;margin-bottom:26px;max-width:900px;
+  }
+  h1 em{font-style:normal;color:var(--ember)}
+  p{
+    font-size:24px;line-height:1.5;color:var(--grey);
+    max-width:800px;margin-bottom:40px;
+  }
+  .chips{display:flex;gap:12px;flex-wrap:wrap}
+  .chip{
+    font-size:16px;font-weight:600;letter-spacing:.2px;
+    padding:9px 18px;border-radius:999px;
+    background:#fff;border:1px solid var(--hairline);color:var(--ink);
+  }
+  .chip.accent{background:var(--ember-wash);border-color:var(--ember-wash);color:#8f2f14}
+  .foot{
+    position:absolute;left:80px;bottom:44px;font-size:15px;
+    color:var(--grey);letter-spacing:.3px;z-index:2;
+  }
+  .foot b{color:var(--ink);font-weight:600}
+</style>
+</head>
+<body>
+  <div class="rule"></div>
+  <div class="grid"></div>
+  <div class="inner">
+    <div class="brand">
+      <div class="mark">D</div>
+      <div class="wordmark">datapilot<span>.</span></div>
+    </div>
+    <h1>A clearer view of <em>your data</em>.</h1>
+    <p>Profile a CSV, clean it, compare models against a naive baseline, and leave with the pipeline as runnable Python. Local-first, no account, no upload.</p>
+    <div class="chips">
+      <div class="chip accent">AutoML</div>
+      <div class="chip">Exploratory analysis</div>
+      <div class="chip">Explainable models</div>
+      <div class="chip">Python export</div>
+    </div>
+  </div>
+  <div class="foot"><b>datapilot</b> &nbsp;/&nbsp; open source &nbsp;/&nbsp; Python 3.11+</div>
+</body>
+</html>
