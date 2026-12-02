@@ -75,7 +75,7 @@ def test_one_key_is_enough_to_pick_a_provider(monkeypatch):
     state = llm.status()
     assert state["configured"] is True
     assert state["provider"] == "gemini"
-    assert state["model"] == "gemini-2.5-flash"
+    assert state["model"] == "gemini-3.6-flash"
     assert "key" not in state
 
 

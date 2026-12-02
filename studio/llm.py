@@ -18,7 +18,7 @@ DEFAULT_BASE = {
     "gemini": "https://generativelanguage.googleapis.com/v1beta",
     "openai": "https://api.openai.com/v1",
 }
-DEFAULT_MODEL = {"gemini": "gemini-2.5-flash", "openai": "gpt-4o-mini"}
+DEFAULT_MODEL = {"gemini": "gemini-3.6-flash", "openai": "gpt-4o-mini"}
 TIMEOUT = 60
 
 SYSTEM = (

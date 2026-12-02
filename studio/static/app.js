@@ -1086,7 +1086,7 @@ function askSetup(llm) {
     '</div></div>' + reason +
     '<div class="ask-options">' +
     '<div class="ask-option"><span class="ask-badge">Gemini</span><pre><code>GEMINI_API_KEY=your-key\nDATAPILOT_LLM_PROVIDER=gemini</code></pre>' +
-    '<small>Default model <code>gemini-2.5-flash</code>, override with <code>DATAPILOT_LLM_MODEL</code>.</small></div>' +
+    '<small>Default model <code>gemini-3.6-flash</code>, override with <code>DATAPILOT_LLM_MODEL</code>.</small></div>' +
     '<div class="ask-option"><span class="ask-badge">OpenAI-compatible</span><pre><code>OPENAI_API_KEY=your-key\nDATAPILOT_LLM_PROVIDER=openai\nDATAPILOT_LLM_BASE_URL=https://api.openai.com/v1</code></pre>' +
     '<small>Works with OpenAI, a local router, or any chat-completions endpoint. A local router may not need a key.</small></div>' +
     '</div>' +
